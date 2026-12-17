@@ -121,6 +121,7 @@ const uid=(n=10)=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefg
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const nf=n=>Math.round(n).toLocaleString('es-ES',{useGrouping:'always'}),pl=(n,a,b)=>n+' '+(n===1?a:b);
 const ls={get(k){try{return JSON.parse(localStorage.getItem('chz.'+k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('chz.'+k):localStorage.setItem('chz.'+k,JSON.stringify(v))}catch{}}};
+const VER='2026-12-17e';
 const IN_CLAUDE=!!window.claude||/claude/.test(location.hostname);
 const TL=['#d42a36','#1f5fe0','#0b7d43','#8a2fc9','#a84a00','#00707a'].map(c=>[c,'#fff']);
 const LT='ABCDEF',tc=i=>`background:${TL[i][0]};color:${TL[i][1]}`,shp=i=>`<b class="lt">${LT[i]}</b>`;
@@ -313,17 +314,19 @@ const byRank=()=>IDS().sort((a,b)=>a.rank-b.rank||a.nick.localeCompare(b.nick));
 function reveal(){const q=G.qs[G.i];G.ph='rev';for(const p of IDS()){const c=p.cur,ok=!!(c&&q.o[c.a].ok);p.ok=ok?1:0;p.la=c?c.a:null;p.streak=ok?p.streak+1:0;if(ok)p.hits++;
     p.pts=ok&&q.p?Math.round((500+500*(1-clamp(c.ms/(q.T*1000),0,1)))*q.p)+Math.min(500,100*(p.streak-1)):0;p.tot+=p.pts;p.log[G.i]=ok?1:0;(p.sel??=[])[G.i]=c?c.a:null}G.done=G.i+1
   for(const p of IDS())p.prev=G.i?p.rank:null;rankAll();snd.end();go()}
-function go(){saveG();sync();drawStage()}
+const AUTO={rev:7000,rank:7000},autoOn=()=>G.opt.auto!==false&&AUTO[G.ph];
+function go(){G.at=Date.now();G.left=AUTO[G.ph]||0;saveG();sync();drawStage()}
 function ask(i){G.i=i;G.r++;G.ph='intro';for(const p of IDS())p.cur=null;G.t0=Date.now();snd.go();go();sendImg()}
 function next(){if(!G)return;if(G.ph==='lobby'){if(IDS().length)ask(0)}else if(G.ph==='intro')startQ();else if(G.ph==='q')reveal();else if(G.ph==='rev'){G.ph=G.i+1<G.qs.length?'rank':'end';if(G.ph==='end'){snd.win();saveRec()}go()}else if(G.ph==='rank')ask(G.i+1)}
 function startQ(){G.ph='q';G.t0=Date.now();go();const q=G.qs[G.i],r=G.r;IDS().filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!G||G.r!==r||G.ph!=='q')return;const ri=q.o.findIndex(x=>x.ok);answer(p,Math.random()<.6?ri:Math.random()*q.o.length|0,NaN)},900+Math.random()*Math.min(9000,q.T*900)))}
-let lastS;function tickG(){if(!G)return;const N=Date.now();
+let lastS,lastT=0;function tickG(){if(!G)return;const N=Date.now(),dt=clamp(N-lastT,0,1500);lastT=N;
+  if(autoOn()){const on=!G.pause&&(!net||net.up)&&ACT().length;if(on)G.left-=dt;const b=$('#go'),t=b?.dataset.l+(G.pause?'':on?` (${Math.max(1,Math.ceil(G.left/1000))})`:' (esperando conexión)');if(b&&b.textContent!==t)b.textContent=t;if(on&&G.left<=0)return next()}
   if(G.ph==='intro'&&N-G.t0>(G.qs[G.i].img?5000:3800))startQ();
   if(G.ph==='q'){const T=G.qs[G.i].T*1000,l=G.t0+T-N,s=Math.max(0,Math.ceil(l/1000)),c=$('#clk');if(c){c.style.setProperty('--p',clamp(l/T*100,0,100)+'%');c.classList.toggle('hot',s<=5);c.firstChild.textContent=s}if(s!==lastS&&s<=5&&s>0)snd.tick();lastS=s;if(l<-800)reveal()}
   if(N-hbAt>2500)sync();
   const b=$('#conn');if(b&&net){const u=net.up,t=u?`Conectado, ya pueden entrar (${u} de ${net.rel.length} servidores)`:'Conectando… Espera antes de que entre nadie';if(b.textContent!==t)b.textContent=t;const w=$('#nonet');if(w)w.hidden=!!u||N-G.born<12000}}
 function openRoom(qz){const bad=check(qz);if(bad)return edit(qz.id,bad.i,bad.m);
-  const opt=ls.get('opt')||{sq:false,so:true,show:true};
+  const opt={sq:false,so:true,show:true,auto:true,...ls.get('opt')};
   G={gid:uid(),done:0,code:String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000),hid:uid(),title:qz.title,src:qz.qs,qid:qz.id,opt,qs:[],ph:'lobby',i:-1,r:0,ps:{},t0:0,born:Date.now()};runRoom()}
 function prep(){let q=G.src.map(q=>{let o=q.o.filter(x=>x.t.trim()).map(x=>({t:x.t.trim(),ok:!!x.ok}));if(G.opt.so&&q.k!=='vf')o=shuf(o);return{t:q.t.trim(),T:q.T,p:q.p,img:q.img||'',o}});G.qs=G.opt.sq?shuf(q):q}
 function runRoom(){view='room';if(!G.qs.length)prep();G.born=Date.now();
@@ -340,12 +343,12 @@ function drawPpl(){const e=$('#ppl');if(!e)return drawStage();const P=IDS();e.in
   $$('button',e).forEach(b=>b.onclick=()=>{const p=G.ps[b.dataset.k];if(!p)return;delete G.ps[p.id];out({t:'kick',id:p.id});saveG();drawPpl();toast(p.nick+' está fuera')})}
 function drawStage(){const S=$('#stage');if(!S)return;const q=G.qs[G.i],ph=G.ph;S.scrollTop=0;
   const live=!!net,L={lobby:'Empezar',intro:'Saltar',q:'Terminar ya',rev:G.i+1<G.qs.length?'Clasificación':'Ver podio',rank:'Siguiente pregunta'}[ph];
-  let h=`<div class="hb"><span>${ph==='lobby'||ph==='end'?esc(G.title||'Sin título'):`Pregunta ${G.i+1} de ${G.qs.length}`}</span><span class="sp"></span>${leadTag()}${ph==='q'?'<button data-p10>+10 s</button>':''}${ph!=='lobby'?`<span class="cd">Sala ${G.code}</span>`:''}${icb(mute?'mut':'snd',mute?'Activar sonido':'Silenciar','data-mu')}${icb('fs','Pantalla completa','data-fs')}${icb('x','Cerrar sala','data-cl')}${L?`<button class="pri" id="go">${L}</button>`:''}</div><div class="mid ph-${ph}">`;
+  let h=`<div class="hb"><span>${ph==='lobby'||ph==='end'?esc(G.title||'Sin título'):`Pregunta ${G.i+1} de ${G.qs.length}`}</span><span class="sp"></span>${leadTag()}${ph==='q'?'<button data-p10>+10 s</button>':''}${ph!=='lobby'?`<span class="cd">Sala ${G.code}</span>`:''}${G.opt.auto!==false&&ph!=='lobby'&&ph!=='end'?`<button data-pa>${G.pause?'Seguir solo':'Pausar'}</button>`:''}${icb(mute?'mut':'snd',mute?'Activar sonido':'Silenciar','data-mu')}${icb('fs','Pantalla completa','data-fs')}${icb('x','Cerrar sala','data-cl')}${L?`<button class="pri" id="go" data-l="${L}">${L}</button>`:''}</div><div class="mid ph-${ph}">`;
   if(ph==='lobby'){const u=joinURL();
     h+=live?`<div class="join"><div><p class="url">Entra en ${esc(u.split('#')[0].replace(/^https?:\/\//,''))} y pon el código</p><div class="code">${G.code}</div><p id="conn" style="font-weight:700">Conectando…</p><p id="nonet" hidden class="err" style="color:var(--red);font-weight:700">Este wifi no deja conectar. Quita el wifi y usa los datos del móvil, o comparte internet desde un móvil.</p></div>${qr(u)}</div>`
      :`<div class="join"><div><p class="url">Sala de prueba</p><div class="code">${G.code}</div><p>Dentro de Claude no pueden conectarse otros móviles. Aquí juegas tú con el móvil de prueba y alumnos simulados.</p></div>${MINI.replace('<svg','<svg style="height:150px;width:100px"')}</div>`;
     h+=`<div class="row" style="justify-content:center"><h2 style="font-size:26px"><span id="np">0</span> en la sala</h2>${live?'<button class="pri tvb" data-fs>Poner a pantalla completa</button>':''}<button data-ph>${dock?'Cerrar el móvil de prueba':'Abrir un móvil de prueba'}</button><button data-bot>Añadir alumnos simulados</button></div><div class="ppl" id="ppl"></div><div class="sp"></div>
-    <div class="opt">${[['sq','Mezclar preguntas'],['so','Mezclar respuestas'],['show','Ver pregunta y respuestas también en el móvil']].map(([k,t])=>`<label><input type="checkbox" id="o-${k}" data-o="${k}" ${G.opt[k]?'checked':''}>${t}</label>`).join('')}</div>`}
+    <div class="opt">${[['auto','Pasar las preguntas solo'],['sq','Mezclar preguntas'],['so','Mezclar respuestas'],['show','Ver pregunta y respuestas también en el móvil']].map(([k,t])=>`<label><input type="checkbox" id="o-${k}" data-o="${k}" ${G.opt[k]?'checked':''}>${t}</label>`).join('')}</div>`}
   else if(ph==='intro')h+=`<div class="cen" style="flex-direction:column;justify-content:center;text-align:center"><h2 style="font-size:clamp(30px,6.4cqw,84px)">${esc(q.t)}</h2><p style="font-size:22px;font-weight:700">${q.T} segundos${q.p===2?', puntos dobles':q.p===0?', sin puntos':''}</p></div>`;
   else if(ph==='q'||ph==='rev'){const rv=ph==='rev',cn=q.o.map((_,i)=>IDS().filter(p=>p.cur?.a===i).length),mx=Math.max(1,IDS().length),im=q.img&&img(q.img),hit=IDS().filter(p=>p.ok).length;
     h+=`<div class="qt"><h2>${esc(q.t)}</h2></div><div class="cen">${rv?`<div class="num">${hit}<small>${hit===1?'acierto':'aciertos'}</small></div>`:'<div class="clk" id="clk"><b></b></div>'}${im?`<img src="${esc(im)}" alt="Imagen de la pregunta">`:''}<div class="num"><span id="cnt">${IDS().filter(p=>p.cur).length}</span><small>de ${IDS().length} han respondido</small></div></div>${rv?'':'<p id="falt" style="text-align:center;font-weight:700"></p>'}
@@ -357,10 +360,10 @@ function drawStage(){const S=$('#stage');if(!S)return;const q=G.qs[G.i],ph=G.ph;
     <div class="row" style="justify-content:center"><button class="pri" data-csv>Copiar resultados para Excel</button><button data-ag>Jugar otra vez</button><button data-cl>Salir</button></div>`}
   S.innerHTML=h+'</div>';
   const on=(s,f)=>$$(s,S).forEach(b=>b.onclick=f);on('#go',next);on('[data-cl]',()=>G.ph==='end'||!IDS().length?leave():toast('¿Cerrar la sala para todos?','Cerrar',()=>G&&leave()));
-  on('[data-mu]',()=>{mute=!mute;ls.set('mute',mute);drawStage()});on('[data-fs]',tv);
+  on('[data-mu]',()=>{mute=!mute;ls.set('mute',mute);drawStage()});on('[data-fs]',tv);on('[data-pa]',e=>{G.pause=!G.pause;e.target.textContent=G.pause?'Seguir solo':'Pausar'});
   on('[data-p10]',()=>{if(G.ph!=='q')return;G.qs[G.i].T+=10;saveG();sync()});on('[data-ph]',openDock);on('[data-bot]',()=>{let k=0;for(const n of BN)if(k<4&&!IDS().some(p=>p.nick===n)){addP(uid(),'',n,true);k++}if(!k)toast('Ya están todos los simulados')});
   $$('[data-o]',S).forEach(c=>c.onchange=()=>{G.opt[c.dataset.o]=c.checked;ls.set('opt',G.opt);prep();saveG()});
-  on('[data-ag]',()=>{for(const p of IDS())Object.assign(p,{tot:0,streak:0,hits:0,cur:null,log:[],sel:[],ok:0,pts:0,la:null,rank:1});G.gid=uid();G.done=0;G.ph='lobby';G.i=-1;G.r++;prep();go()});
+  on('[data-ag]',()=>{for(const p of IDS())Object.assign(p,{tot:0,streak:0,hits:0,cur:null,log:[],sel:[],ok:0,pts:0,la:null,rank:1});G.gid=uid();G.done=0;G.pause=false;G.ph='lobby';G.i=-1;G.r++;prep();go()});
   on('[data-csv]',()=>copy(tsv(rec()),'Copiado. Pégalo en una hoja de Excel'));
   if(ph==='lobby')drawPpl();missing()}
 addEventListener('keydown',e=>{if(G&&(e.key===' '||e.key==='ArrowRight')&&!/INPUT|TEXTAREA|BUTTON|SELECT/.test(e.target.tagName)){e.preventDefault();next()}});
@@ -370,7 +373,38 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)net?.wake(
 let view='',curId=null;
 const newQ=(k='quiz')=>({id:uid(6),k,t:'',T:20,p:1,img:'',o:k==='vf'?[{t:'Verdadero',ok:true},{t:'Falso',ok:false}]:Array.from({length:4},()=>({t:'',ok:false}))});
 const mk=(id,title,L)=>({id,title,qs:L.map(([t,o,T=20,p=1],i)=>({id:id+i,k:o.length===2?'vf':'quiz',t,T,p,img:'',o:o.map(x=>({t:x.replace('*',''),ok:x[0]==='*'}))}))});
-const EXS=[mk('cultura','Cultura general, modo difícil',[
+const EXS=[mk('futbol','Fútbol histórico, modo difícil',[
+  ['¿Quién marcó el primer gol de la historia de los Mundiales, en 1930?',['*Lucien Laurent','Guillermo Stábile','Bert Patenaude','Héctor Castro'],20],
+  ['¿Quién tiene el récord de goles en un solo Mundial, con 13?',['*Just Fontaine','Sándor Kocsis','Gerd Müller','Eusebio'],15],
+  ['¿A qué equipo ganó el Real Madrid la primera final de la Copa de Europa, en 1956?',['*Stade de Reims','Fiorentina','Milan','Partizán'],20],
+  ['¿Quién marcó el gol decisivo del Maracanazo de 1950?',['*Ghiggia','Schiaffino','Obdulio Varela','Óscar Míguez'],15],
+  ['¿Cuál fue el primer equipo británico en ganar la Copa de Europa?',['*Celtic','Manchester United','Liverpool','Rangers'],15],
+  ['¿Qué selección ganó la primera Eurocopa, en 1960?',['*Unión Soviética','Yugoslavia','Checoslovaquia','Francia'],15],
+  ['¿Quién marcó el gol que dio a España la Eurocopa de 1964?',['*Marcelino','Pereda','Amancio','Luis Suárez'],15],
+  ['¿Qué equipo ganó la primera Liga española, la de 1928-29?',['*Barcelona','Real Madrid','Athletic Club','Real Unión'],15],
+  ['El Balón de Oro lo ha ganado un portero.',['*Verdadero','Falso'],10],
+  ['¿Qué español ganó el Balón de Oro en 1960?',['*Luis Suárez','Paco Gento','Amancio','José Ángel Iribar'],15],
+  ['¿A qué portero le marcó Panenka su famoso penalti en 1976?',['*Sepp Maier','Harald Schumacher','Dino Zoff','Jan Jongbloed'],15],
+  ['¿Qué selección perdió la final conocida como el «Milagro de Berna»?',['*Hungría','Austria','Suiza','Brasil'],15],
+  ['¿Quién marcó cuatro goles en la final de la Copa de Europa de 1960, el 7-3 del Madrid?',['*Puskás','Di Stéfano','Gento','Luis del Sol'],20],
+  ['¿Quién marcó tres goles en la final del Mundial de 1966?',['*Geoff Hurst','Bobby Charlton','Martin Peters','Helmut Haller'],15],
+  ['¿Qué dos selecciones jugaron la violenta «Batalla de Santiago» en 1962?',['*Chile e Italia','Chile y Brasil','Argentina e Inglaterra','Uruguay y URSS'],20],
+  ['¿Quién marcó el gol de la victoria en la final del Mundial de 1974?',['*Gerd Müller','Paul Breitner','Franz Beckenbauer','Johan Neeskens'],15],
+  ['¿Quién fue el máximo goleador del Mundial de 1986?',['*Gary Lineker','Diego Maradona','Emilio Butragueño','Careca'],15],
+  ['¿Qué entrenador ganó dos Copas de Europa seguidas con el Nottingham Forest?',['*Brian Clough','Bob Paisley','Bill Shankly','Ron Saunders'],15],
+  ['¿Qué equipo inglés ganó la Copa de Europa de 1982?',['*Aston Villa','Liverpool','Nottingham Forest','Everton'],15],
+  ['¿Quién igualó en 1990 el récord de Zarra de 38 goles en una Liga?',['*Hugo Sánchez','Baltazar','Emilio Butragueño','Quini'],15],
+  ['¿Qué equipo ganó la Copa de Europa de 1991?',['*Estrella Roja','Olympique de Marsella','Milan','Sampdoria'],15],
+  ['¿A qué selección sustituyó Dinamarca en la Eurocopa de 1992, que acabó ganando?',['*Yugoslavia','Unión Soviética','Italia','Checoslovaquia'],15],
+  ['¿A qué equipo ganó el Barcelona en Wembley en 1992?',['*Sampdoria','Benfica','Estrella Roja','Juventus'],15],
+  ['¿Quién marcó cinco goles en un partido del Mundial de 1994?',['*Oleg Salenko','Hristo Stoichkov','Romário','Gabriel Batistuta'],15],
+  ['¿Quién fue el máximo goleador del Mundial de 1998?',['*Davor Šuker','Gabriel Batistuta','Christian Vieri','Ronaldo'],15],
+  ['¿Quién marcó el gol de oro en la final de la Eurocopa 2000?',['*David Trezeguet','Sylvain Wiltord','Thierry Henry','Zinedine Zidane'],15],
+  ['¿Qué selección eliminó a España en los penaltis del Mundial de 2002?',['*Corea del Sur','Italia','Paraguay','Irlanda'],10],
+  ['¿Qué portero paró cuatro penaltis al Barcelona en la final de 1986?',['*Duckadam','Dasáyev','Pfaff','Preud’homme'],15,2],
+  ['¿Quién marcó el gol número 12 del España-Malta de 1983?',['*Juan Señor','Santillana','Hipólito Rincón','Antonio Maceda'],15,2],
+  ['¿Cómo se llamaba el perro que encontró la Copa del Mundo robada en 1966?',['*Pickles','Willie','Rex','Lucky'],15,2]]),
+ mk('cultura','Cultura general, modo difícil',[
   ['¿En qué año cayó Constantinopla en manos otomanas?',['*1453','1204','1492','1571'],15],
   ['¿Qué elemento químico tiene el símbolo W?',['*Wolframio','Vanadio','Circonio','Estroncio'],15],
   ['¿Cuál de estas lenguas NO es indoeuropea?',['*Finés','Persa','Albanés','Lituano'],20],
@@ -401,6 +435,37 @@ const EXS=[mk('cultura','Cultura general, modo difícil',[
   ['¿Cuánto tarda, más o menos, la luz del Sol en llegar a la Tierra?',['*8 minutos','8 segundos','1 hora','1 día'],15,2],
   ['¿Cuál es el lago más profundo del mundo?',['*Baikal','Tanganica','Superior','Titicaca'],10,2],
   ['¿Cuál es la capital de Kazajistán?',['*Astaná','Almatý','Taskent','Biskek'],15,2]]),
+mk('cultura2','Cultura general, modo difícil 2',[
+  ['¿En qué batalla derrotó Alejandro Magno de forma decisiva a Darío III en el 331 a. C.?',['*Gaugamela','Issos','Gránico','Queronea'],20],
+  ['¿Qué elemento químico tiene el símbolo Sb?',['*Antimonio','Estaño','Selenio','Escandio'],15],
+  ['¿Cuál es la capital de Bután?',['*Timbu','Katmandú','Daca','Naipyidó'],15],
+  ['En botánica, el plátano es una baya.',['*Verdadero','Falso'],10],
+  ['¿Quién escribió «La montaña mágica»?',['*Thomas Mann','Hermann Hesse','Franz Kafka','Robert Musil'],15],
+  ['¿En qué parte del cuerpo está el hueso hioides?',['*En el cuello','En el pie','En la muñeca','En el oído'],15],
+  ['¿Qué luna del sistema solar tiene una atmósfera densa?',['*Titán','Europa','Ganímedes','Calisto'],15],
+  ['¿Quién compuso la ópera «Turandot»?',['*Puccini','Verdi','Rossini','Bellini'],15],
+  ['¿Cuántos años duró la guerra de los Cien Años?',['*116','100','87','131'],15],
+  ['¿Quién dirigió «Fresas salvajes»?',['*Ingmar Bergman','Carl T. Dreyer','Andréi Tarkovski','Federico Fellini'],15],
+  ['¿Cuál es el idioma oficial de Surinam?',['*Neerlandés','Inglés','Francés','Portugués'],15],
+  ['¿Qué río pasa por Bagdad?',['*Tigris','Éufrates','Jordán','Orontes'],15],
+  ['¿Cuál es la unidad de inductancia eléctrica?',['*Henrio','Faradio','Weber','Siemens'],15],
+  ['Una isla de Rusia y otra de Estados Unidos están a menos de 5 km de distancia.',['*Verdadero','Falso'],15],
+  ['¿Quién escribió «Leviatán», publicado en 1651?',['*Thomas Hobbes','John Locke','David Hume','Jean-Jacques Rousseau'],15],
+  ['¿Quién fue el primer presidente de la Primera República española?',['*Estanislao Figueras','Pi y Margall','Nicolás Salmerón','Emilio Castelar'],20],
+  ['¿Cuál fue la última dinastía imperial de China?',['*Qing','Ming','Han','Tang'],15],
+  ['¿La falta de qué vitamina causa el beriberi?',['*B1','A','C','D'],15],
+  ['¿Quién proyectó la cúpula de la catedral de Florencia?',['*Brunelleschi','Bramante','Alberti','Ghiberti'],15],
+  ['¿Cuál es el país más pequeño de África continental?',['*Gambia','Togo','Yibuti','Guinea-Bisáu'],15],
+  ['¿Cuál de estos números es primo?',['*97','91','87','51'],20],
+  ['¿Qué escritor español ganó el Nobel de Literatura en 1989?',['*Camilo José Cela','Vicente Aleixandre','Miguel Delibes','Juan Ramón Jiménez'],15],
+  ['¿Qué gas huele a huevos podridos?',['*Sulfuro de hidrógeno','Amoníaco','Metano','Ozono'],15],
+  ['¿Qué selección ganó el Mundial de fútbol de 1950?',['*Uruguay','Brasil','Italia','Suecia'],15],
+  ['¿Cuál es la moneda de Vietnam?',['*Dong','Baht','Kip','Riel'],15],
+  ['¿En qué capa de la atmósfera está la mayor parte del ozono?',['*Estratosfera','Troposfera','Mesosfera','Termosfera'],15],
+  ['¿Quién pintó «La balsa de la Medusa»?',['*Géricault','Delacroix','Ingres','Jacques-Louis David'],15],
+  ['¿Quién es la diosa griega de la victoria?',['*Niké','Hestia','Temis','Deméter'],10,2],
+  ['¿Quién formuló el principio de incertidumbre?',['*Heisenberg','Schrödinger','Bohr','Dirac'],15,2],
+  ['¿Cuál es la capital de Liechtenstein?',['*Vaduz','Andorra la Vieja','Berna','Liubliana'],15,2]]),
  mk('electricidad','Electricidad básica',[
   ['¿De qué color es el aislamiento del conductor de protección (tierra)?',['*Verde y amarillo','Azul','Marrón','Gris']],
   ['Una resistencia de 46 Ω se conecta a 230 V. ¿Qué intensidad circula?',['*5 A','0,2 A','50 A','184 A'],30],
@@ -470,6 +535,8 @@ function paste(z,txt=''){view='paste';app.innerHTML=`<div class="wrap"><div clas
   $('#pno').onclick=()=>z?edit(z.id):library();$('#pask').onclick=()=>copy(ASK,'Copiado. Pégaselo a Claude');
   $('#pgo').onclick=()=>{for(const q of qs)while(q.o.length<2)q.o.push({t:'',ok:false});if(many){many.forEach((c,i)=>{const n={id:uid(),title:c.title,qs:c.qs};save(n,1);n.up-=i*1000});library();toast(many.length>1?`Añadidos ${many.length} cuestionarios`:'Cuestionario añadido');return}if(z)z.qs=z.qs.filter(q=>q.t.trim()||q.o.some(o=>o.t.trim()&&q.k!=='vf')||q.img);else z={id:uid(),title:'',qs:[]};z.qs.push(...qs);save(z,1);edit(z.id)};if(!z)curId=null;$('#ptx').focus()}
 
+/* ---------- versión nueva: se carga sola al abrir ---------- */
+async function fresh(){if(IN_CLAUDE||!/^http/.test(location.protocol))return;try{const u=location.pathname+'?v=',t=await(await fetch(u+Date.now(),{cache:'no-store'})).text(),v=t.match(/const VER='([\w-]+)'/)?.[1];if(v&&v!==VER&&!location.search.includes(v)&&(view==='home'||view==='lib')&&!G)location.replace(u+v+location.hash)}catch{}}
 /* ---------- portada ---------- */
 let me=null;
 function home(){view='home';me?.stop();me=null;if(/^#\d{6}$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
@@ -479,7 +546,7 @@ function home(){view='home';me?.stop();me=null;if(/^#\d{6}$/.test(location.hash)
   $('form',app).onsubmit=e=>{e.preventDefault();const c=$('#code').value.replace(/\D/g,'');if(c.length!==6){$('#ce').hidden=false;return}enter(c)};$('[data-prof]').onclick=library}
 function enter(c){view='play';me?.stop();app.innerHTML='<div></div>';try{history.replaceState(null,'','#'+c)}catch{}me=new Player(app.firstChild,c,false,home);awake()}
 addEventListener('hashchange',()=>{const c=location.hash.slice(1);if(/^\d{6}$/.test(c)&&!G&&me?.code!==c&&!IN_CLAUDE)enter(c)});
-function start(d){const c=location.hash.slice(1);if(IN_CLAUDE){if(d?.v==='edit'&&d.id)ready.then(()=>edit(d.id));else if(d?.v==='paste')ready.then(()=>paste(mem.quizzes.get(d.id)||null,d.x));else library()}else if(/^\d{6}$/.test(c))enter(c);else home()}
+function start(d){const c=location.hash.slice(1);if(IN_CLAUDE){if(d?.v==='edit'&&d.id)ready.then(()=>edit(d.id));else if(d?.v==='paste')ready.then(()=>paste(mem.quizzes.get(d.id)||null,d.x));else library()}else if(/^\d{6}$/.test(c))enter(c);else{home();fresh()}}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({v:view,id:curId,x:$('#ptx')?.value||''}));hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>
