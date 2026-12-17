@@ -121,7 +121,7 @@ const uid=(n=10)=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefg
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const nf=n=>Math.round(n).toLocaleString('es-ES',{useGrouping:'always'}),pl=(n,a,b)=>n+' '+(n===1?a:b);
 const ls={get(k){try{return JSON.parse(localStorage.getItem('chz.'+k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('chz.'+k):localStorage.setItem('chz.'+k,JSON.stringify(v))}catch{}}};
-const VER='2026-12-17e';
+const VER='2026-12-17f';
 const IN_CLAUDE=!!window.claude||/claude/.test(location.hostname);
 const TL=['#d42a36','#1f5fe0','#0b7d43','#8a2fc9','#a84a00','#00707a'].map(c=>[c,'#fff']);
 const LT='ABCDEF',tc=i=>`background:${TL[i][0]};color:${TL[i][1]}`,shp=i=>`<b class="lt">${LT[i]}</b>`;
@@ -373,7 +373,38 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)net?.wake(
 let view='',curId=null;
 const newQ=(k='quiz')=>({id:uid(6),k,t:'',T:20,p:1,img:'',o:k==='vf'?[{t:'Verdadero',ok:true},{t:'Falso',ok:false}]:Array.from({length:4},()=>({t:'',ok:false}))});
 const mk=(id,title,L)=>({id,title,qs:L.map(([t,o,T=20,p=1],i)=>({id:id+i,k:o.length===2?'vf':'quiz',t,T,p,img:'',o:o.map(x=>({t:x.replace('*',''),ok:x[0]==='*'}))}))});
-const EXS=[mk('futbol','Fútbol histórico, modo difícil',[
+const EXS=[mk('futbol2','Fútbol de nuestra época, 2006-2026',[
+  ['¿Quién dio a Iniesta el pase del gol en la final del Mundial de 2010?',['*Cesc Fàbregas','Xavi','Fernando Torres','Jesús Navas'],15],
+  ['¿Quién ganó el Balón de Oro al mejor jugador del Mundial de 2010?',['*Diego Forlán','Wesley Sneijder','Andrés Iniesta','David Villa'],15],
+  ['¿Cómo se llamaba el balón del Mundial de 2006?',['*Teamgeist','Jabulani','Brazuca','Fevernova'],15],
+  ['¿Qué francés falló su penalti en la final del Mundial de 2006?',['*Trezeguet','Wiltord','Abidal','Sagnol'],15],
+  ['¿Quién marcó el penalti decisivo contra Italia en los cuartos de la Eurocopa 2008?',['*Cesc Fàbregas','David Villa','Santi Cazorla','Marcos Senna'],15],
+  ['¿Quién fue el Pichichi de la Liga 2007-08, con 27 goles?',['*Dani Güiza','Luis Fabiano','Sergio Agüero','Raúl'],15],
+  ['¿Quién marcó el 3-3 del Bayern que eliminó al Getafe en el minuto 120, en 2008?',['*Luca Toni','Ribéry','Klose','Podolski'],15],
+  ['¿Cómo acabó la ida del «Alcorconazo» contra el Real Madrid en 2009?',['*4-0','3-0','4-1','5-1'],10],
+  ['¿Quién quedó segundo en el Balón de Oro de 2010, por detrás de Messi?',['*Andrés Iniesta','Xavi','Cristiano Ronaldo','Wesley Sneijder'],15],
+  ['¿Qué entrenador ganó la Champions de 2012 con el Chelsea?',['*Roberto Di Matteo','André Villas-Boas','Rafa Benítez','Carlo Ancelotti'],15],
+  ['¿Quién fue el máximo goleador del Mundial de 2014?',['*James Rodríguez','Thomas Müller','Neymar','Lionel Messi'],15],
+  ['¿Quién marcó el gol de Brasil en el 1-7 contra Alemania?',['*Óscar','Hulk','Fred','Neymar'],15],
+  ['¿Quién asistió a Götze en el gol de la final del Mundial de 2014?',['*Schürrle','Müller','Kroos','Özil'],15],
+  ['El Atlético ganó la Liga de 2014 empatando 1-1 en el Camp Nou. ¿Quién marcó para el Barça?',['*Alexis Sánchez','Messi','Pedro','Neymar'],20],
+  ['¿Quién marcó en el 94 el gol que metió al Sevilla en la final de la Europa League 2014?',['*M’Bia','Gameiro','Bacca','Rakitić'],15],
+  ['¿Quién fue el máximo goleador de la Premier 2015-16, la que ganó el Leicester?',['*Harry Kane','Jamie Vardy','Sergio Agüero','Romelu Lukaku'],15],
+  ['¿Qué jugador del Atlético falló su penalti en la final de Champions de 2016?',['*Juanfran','Griezmann','Saúl','Gabi'],15],
+  ['¿Quién marcó el gol de Portugal en la final de la Eurocopa 2016?',['*Éder','Nani','Quaresma','Renato Sanches'],15],
+  ['¿Quién marcó el gol del PSG en el 6-1 de la remontada del Barça?',['*Cavani','Di María','Draxler','Lucas Moura'],15],
+  ['¿Quién marcó el 3-0 de la Roma que eliminó al Barça en 2018?',['*Manolas','Džeko','De Rossi','El Shaarawy'],15],
+  ['¿Quién falló el último penalti de España contra Rusia en el Mundial de 2018?',['*Iago Aspas','Koke','Sergio Ramos','Saúl'],15],
+  ['¿De qué equipo fichó el Barça a Martin Braithwaite en 2020?',['*Leganés','Getafe','Alavés','Eibar'],10],
+  ['¿Quién falló el último penalti de la final de la Europa League 2021 contra el Villarreal?',['*David de Gea','Bruno Fernandes','Marcus Rashford','Paul Pogba'],15],
+  ['¿Quién marcó el penalti que dio a Argentina el Mundial de 2022?',['*Gonzalo Montiel','Paulo Dybala','Leandro Paredes','Lautaro Martínez'],15],
+  ['¿Quién asistió a Oyarzabal en el gol que dio a España la Eurocopa 2024?',['*Cucurella','Dani Olmo','Nico Williams','Lamine Yamal'],15],
+  ['¿Quién marcó dos goles en el 5-0 del PSG al Inter en la final de Champions de 2025?',['*Désiré Doué','Dembélé','Kvaratskhelia','Achraf'],15],
+  ['¿Quién falló el último penalti del Arsenal en la final de Champions de 2026?',['*Gabriel Magalhães','Eberechi Eze','Declan Rice','Kai Havertz'],15],
+  ['¿Quién marcó el gol de España en la final del Mundial de 2026?',['*Ferran Torres','Mikel Oyarzabal','Lamine Yamal','Dani Olmo'],10,2],
+  ['¿Quién fue elegido mejor jugador joven del Mundial de 2026?',['*Pau Cubarsí','Lamine Yamal','Désiré Doué','Endrick'],15,2],
+  ['¿Cuántos goles encajó España en todo el Mundial de 2026?',['*1','0','2','3'],10,2]]),
+ mk('futbol','Fútbol histórico, modo difícil',[
   ['¿Quién marcó el primer gol de la historia de los Mundiales, en 1930?',['*Lucien Laurent','Guillermo Stábile','Bert Patenaude','Héctor Castro'],20],
   ['¿Quién tiene el récord de goles en un solo Mundial, con 13?',['*Just Fontaine','Sándor Kocsis','Gerd Müller','Eusebio'],15],
   ['¿A qué equipo ganó el Real Madrid la primera final de la Copa de Europa, en 1956?',['*Stade de Reims','Fiorentina','Milan','Partizán'],20],
