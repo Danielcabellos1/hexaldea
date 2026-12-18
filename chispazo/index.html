@@ -121,7 +121,7 @@ const uid=(n=10)=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefg
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const nf=n=>Math.round(n).toLocaleString('es-ES',{useGrouping:'always'}),pl=(n,a,b)=>n+' '+(n===1?a:b);
 const ls={get(k){try{return JSON.parse(localStorage.getItem('chz.'+k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('chz.'+k):localStorage.setItem('chz.'+k,JSON.stringify(v))}catch{}}};
-const VER='2026-12-17f';
+const VER='2026-12-18a';
 const IN_CLAUDE=!!window.claude||/claude/.test(location.hostname);
 const TL=['#d42a36','#1f5fe0','#0b7d43','#8a2fc9','#a84a00','#00707a'].map(c=>[c,'#fff']);
 const LT='ABCDEF',tc=i=>`background:${TL[i][0]};color:${TL[i][1]}`,shp=i=>`<b class="lt">${LT[i]}</b>`;
@@ -373,7 +373,38 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)net?.wake(
 let view='',curId=null;
 const newQ=(k='quiz')=>({id:uid(6),k,t:'',T:20,p:1,img:'',o:k==='vf'?[{t:'Verdadero',ok:true},{t:'Falso',ok:false}]:Array.from({length:4},()=>({t:'',ok:false}))});
 const mk=(id,title,L)=>({id,title,qs:L.map(([t,o,T=20,p=1],i)=>({id:id+i,k:o.length===2?'vf':'quiz',t,T,p,img:'',o:o.map(x=>({t:x.replace('*',''),ok:x[0]==='*'}))}))});
-const EXS=[mk('futbol2','Fútbol de nuestra época, 2006-2026',[
+const EXS=[mk('culturamedia','Cultura general, nivel medio',[
+  ['¿Cuál es la capital de Australia?',['*Canberra','Sídney','Melbourne','Perth'],15],
+  ['¿En qué museo está el «Guernica» de Picasso?',['*Reina Sofía','Museo del Prado','Museo Thyssen','Guggenheim de Bilbao'],15],
+  ['¿Cuál es el planeta más grande del sistema solar?',['*Júpiter','Saturno','Neptuno','La Tierra'],15],
+  ['¿En qué año pisó el ser humano la Luna por primera vez?',['*1969','1959','1975','1981'],15],
+  ['¿Quién escribió «Cien años de soledad»?',['*Gabriel García Márquez','Mario Vargas Llosa','Jorge Luis Borges','Pablo Neruda'],15],
+  ['¿Cuántos huesos tiene el cuerpo de una persona adulta?',['*206','156','306','412'],15],
+  ['¿Cuál es el río más largo de la península ibérica?',['*Tajo','Ebro','Duero','Guadalquivir'],15],
+  ['¿Qué metal tiene el símbolo químico Ag?',['*Plata','Oro','Aluminio','Mercurio'],15],
+  ['¿En qué año cayó el Muro de Berlín?',['*1989','1979','1985','1993'],15],
+  ['Los murciélagos son mamíferos.',['*Verdadero','Falso'],10],
+  ['¿Cuál es el país más grande del mundo por superficie?',['*Rusia','Canadá','China','Estados Unidos'],15],
+  ['¿Quién pintó «La noche estrellada»?',['*Vincent van Gogh','Claude Monet','Edvard Munch','Paul Cézanne'],15],
+  ['¿Qué océano hay entre África y Australia?',['*Índico','Atlántico','Pacífico','Ártico'],15],
+  ['¿Cuál es la moneda de Suecia?',['*Corona','Euro','Franco','Marco'],15],
+  ['¿Qué órgano produce la insulina?',['*Páncreas','Hígado','Riñón','Bazo'],15],
+  ['¿Cuántos jugadores tiene en pista cada equipo de voleibol?',['*6','5','7','8'],15],
+  ['¿Qué arquitecto diseñó el museo Guggenheim de Bilbao?',['*Frank Gehry','Santiago Calatrava','Norman Foster','Rafael Moneo'],15],
+  ['¿Quién escribió «La casa de Bernarda Alba»?',['*Federico García Lorca','Valle-Inclán','Antonio Machado','Buero Vallejo'],15],
+  ['El español es la lengua oficial de Brasil.',['Verdadero','*Falso'],10],
+  ['¿Qué gas toman las plantas del aire para hacer la fotosíntesis?',['*Dióxido de carbono','Oxígeno','Nitrógeno','Hidrógeno'],15],
+  ['¿Cuál es la montaña más alta de España?',['*Teide','Mulhacén','Aneto','Veleta'],15],
+  ['¿En qué año se aprobó la actual Constitución española?',['*1978','1975','1981','1986'],15],
+  ['¿Quién es el dios griego del mar?',['*Poseidón','Hades','Ares','Apolo'],15],
+  ['¿Cuál es la capital de Marruecos?',['*Rabat','Casablanca','Marrakech','Tánger'],15],
+  ['¿Quién compuso «Las cuatro estaciones»?',['*Vivaldi','Mozart','Bach','Beethoven'],15],
+  ['¿Cuántos minutos tiene un día?',['*1.440','1.240','1.640','2.400'],25],
+  ['¿Cuál es el animal terrestre más rápido?',['*Guepardo','León','Gacela','Caballo'],10],
+  ['¿Quién propuso la evolución por selección natural?',['*Charles Darwin','Gregor Mendel','Isaac Newton','Louis Pasteur'],15,2],
+  ['¿Qué civilización construyó Machu Picchu?',['*Inca','Azteca','Maya','Olmeca'],15,2],
+  ['¿Qué ciudad acogió los Juegos Olímpicos de 2016?',['*Río de Janeiro','Londres','Tokio','Pekín'],15,2]]),
+ mk('futbol2','Fútbol de nuestra época, 2006-2026',[
   ['¿Quién dio a Iniesta el pase del gol en la final del Mundial de 2010?',['*Cesc Fàbregas','Xavi','Fernando Torres','Jesús Navas'],15],
   ['¿Quién ganó el Balón de Oro al mejor jugador del Mundial de 2010?',['*Diego Forlán','Wesley Sneijder','Andrés Iniesta','David Villa'],15],
   ['¿Cómo se llamaba el balón del Mundial de 2006?',['*Teamgeist','Jabulani','Brazuca','Fevernova'],15],
