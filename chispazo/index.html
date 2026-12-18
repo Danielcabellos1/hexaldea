@@ -104,6 +104,8 @@ table{width:100%;border-collapse:collapse;font-size:16px}td,th{text-align:left;p
 .pl.good,.pl.good .c{background:var(--ok);color:#fff}.pl.miss,.pl.miss .c{background:var(--red);color:#fff}.pl.good .ph1,.pl.miss .ph1{color:var(--ink)}
 .pl .pts{font:400 46px/1 var(--disp)}
 .pl .qq{padding:12px 14px 6px;font-weight:900;font-size:19px;line-height:1.25;text-align:center;overflow-wrap:anywhere}.pl .qq img{max-height:24vh;max-width:100%;border-radius:10px;display:block;margin:8px auto 0}
+.pl .or{flex:1;display:flex;flex-direction:column;gap:9px;padding:8px 14px 14px}.pl .or [data-i]{flex:1;min-height:52px;display:flex;align-items:center;gap:14px;font-size:19px;font-weight:900;text-align:left;border-radius:14px;line-height:1.15;overflow-wrap:anywhere}.pl .or .lt{background:#fff3;border:2px solid currentColor}.pl .or .sel .lt{background:#fff;color:var(--ink)}.pl .fl{flex:1;display:grid;place-items:start center;padding:22px 20px 14px}.pl .fl form{display:grid;gap:10px;width:100%;max-width:360px;text-align:center}.pl .fl input{font-size:28px;font-weight:900;text-align:center;min-height:68px}.pl .pv{font-weight:700;min-height:1.5em}.pl .pas{margin:0 12px 14px;min-height:56px;font-size:19px;flex:none}
+.sol{background:var(--ink);color:var(--y);border-radius:20px;text-align:center;padding:clamp(10px,3cqh,26px) 20px;overflow-wrap:anywhere}.sol b{font:400 clamp(30px,min(6cqw,13cqh),84px)/1.1 var(--disp)}.sol p{color:#fff;font-size:clamp(15px,2cqw,22px);margin-top:6px}.cerca{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-size:clamp(16px,2.1cqw,26px)}.cerca span{background:#fff;border-radius:99px;padding:4px 16px}.cerca .one{background:var(--ink);color:var(--y)}.an .dt{font:700 .8em Figtree,sans-serif;white-space:nowrap}
 .pl .tm{height:10px;background:#0002;margin:6px 14px;border-radius:5px;overflow:hidden;flex:none}.pl .tm i{display:block;height:100%;background:var(--ink);width:100%}
 .pl .bt{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:8px 12px 14px;min-height:230px}.pl .bt.l{grid-template-columns:minmax(0,1fr)}
 .pl .bt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:900;line-height:1.15;padding:8px;overflow-wrap:anywhere;border-radius:16px}.pl .bt.l button{flex-direction:row;justify-content:flex-start;padding-inline:16px;text-align:left}.pl .bt .lt{font-size:24px}
@@ -121,7 +123,7 @@ const uid=(n=10)=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefg
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const nf=n=>Math.round(n).toLocaleString('es-ES',{useGrouping:'always'}),pl=(n,a,b)=>n+' '+(n===1?a:b);
 const ls={get(k){try{return JSON.parse(localStorage.getItem('chz.'+k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('chz.'+k):localStorage.setItem('chz.'+k,JSON.stringify(v))}catch{}}};
-const VER='2026-12-18a';
+const VER='2026-12-18b';
 const IN_CLAUDE=!!window.claude||/claude/.test(location.hostname);
 const TL=['#d42a36','#1f5fe0','#0b7d43','#8a2fc9','#a84a00','#00707a'].map(c=>[c,'#fff']);
 const LT='ABCDEF',tc=i=>`background:${TL[i][0]};color:${TL[i][1]}`,shp=i=>`<b class="lt">${LT[i]}</b>`;
@@ -211,6 +213,18 @@ class Net{
 const loc={up:new Set,down:new Set},lsend=(k,o)=>{const s=JSON.stringify(o);setTimeout(()=>loc[k].forEach(f=>f(JSON.parse(s))),15)};
 class Loc{constructor(on){this.f=on;loc.down.add(on)}get up(){return 1}send(o){lsend('up',o)}wake(){}stop(){loc.down.delete(this.f)}}
 
+/* ---------- tipos de pregunta: quiz, vf, num (número), ord (ordenar), txt (escribir) ---------- */
+const isC=q=>!['num','ord','txt'].includes(q.k);
+const norm=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim().replace(/^(el|la|los|las) /,'');
+function lev(a,b){let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]}
+const txtOK=(q,a)=>{const x=norm(a);return!!x&&q.w.some(w=>{const y=norm(w);return x===y||lev(x,y)<=(y.length>=8?2:y.length>=5?1:0)})};
+const toNum=t=>{t=String(t).replace(/\s/g,'');if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t))t=t.replace(/\./g,'');t=t.replace(',','.');return/^-?\d+(\.\d+)?$/.test(t)&&Math.abs(+t)<1e15?+t:null};
+const fv=(v,u)=>(u||v>=10000?v.toLocaleString('es-ES',{useGrouping:'always',maximumFractionDigits:2}):String(v).replace('.',','))+(u?' '+u:'');
+const seqOK=q=>q.o.map((x,i)=>i).sort((a,b)=>q.o[a].n-q.o[b].n);
+const valA=(q,a)=>q.k==='num'?typeof a==='number'&&Number.isFinite(a)&&Math.abs(a)<1e15:q.k==='txt'?typeof a==='string'&&!!a.trim()&&a.length<=40:q.k==='ord'?Array.isArray(a)&&a.length===q.o.length&&new Set(a).size===a.length&&a.every(i=>Number.isInteger(i)&&q.o[i]):Number.isInteger(a)&&(!!q.o[a]||(a===-1&&q.p===3));
+const ansT=(q,a)=>a==null?'':q.k==='num'?fv(a,q.u):q.k==='txt'?a:q.k==='ord'?a.map(i=>q.o[i]?.t).join(' > '):a===-1?'Paso':q.o[a]?.t??'';
+const solT=q=>q.k==='num'?fv(q.v,q.u):q.k==='txt'?q.w[0]:q.k==='ord'?seqOK(q).map(i=>q.o[i].t).join(', '):q.o.filter(x=>x.ok).map(x=>x.t).join(' o ');
+const how=q=>q.k==='num'?'Escribe un número. Cuanto más cerca, más puntos. El más cercano gana 500 extra.':q.k==='ord'?'Púlsalos en orden en tu móvil.':q.k==='txt'?'Escribe la respuesta. Se perdonan tildes y pequeñas erratas.':q.p===3?'Si fallas, pierdes 500 puntos. Si dudas, pasa.':'Cuanto antes aciertes, más puntos.';
 /* ---------- alumno ---------- */
 const away=me=>me[8]?`<p>${me[8][1]?`A ${nf(me[8][1])} puntos de ${esc(me[8][0])}`:`Empate con ${esc(me[8][0])}`}</p>`:me[2]?'<p>Vas en cabeza</p>':'';
 class Player{
@@ -227,10 +241,10 @@ class Player{
     if(this.pend&&this.n%12===0)this.send(this.pend);
     const s=this.s;if(s?.q?.img&&!this.imgs[s.r]&&this.st==='in'&&this.n%25===0)this.send({t:'im',r:s.r});
     const lost=N-this.last>9000&&this.st!=='nick';if(lost!==this.lost){this.lost=lost;this.key='';this.draw()}if(lost&&this.n%60===0)this.net.wake();
-    if(s?.ph==='q'&&!this.mine){const b=$('.tm i',this.root);if(b){b.style.width=clamp((this.dl-N)/(s.T*10),0,100)+'%';if(N>this.dl&&!this.over){this.over=true;this.draw()}}}}
+    if(s?.ph==='q'&&!this.mine){const b=$('.tm i',this.root);if(b){b.style.width=clamp((this.dl-N)/(s.T*10),0,100)+'%';if(N>this.dl-120&&this.mine==null&&!this.over)this.late();if(N>this.dl&&!this.over){this.over=true;this.draw()}}}}
   on(o){
     if(o.h&&this.hid&&o.h!==this.hid)return;this.last=Date.now();
-    if(o.t==='s'){this.hid=o.h;if(!this.s||this.s.r!==o.r){this.mine=null;this.over=false;this.pend=null;this.dl=null;this.t0=null;this.dT=0}
+    if(o.t==='s'){this.hid=o.h;if(!this.s||this.s.r!==o.r){this.mine=null;this.over=false;this.pend=null;this.dl=null;this.t0=null;this.dT=0;this.val='';this.seq=[]}
       if(o.ph==='q'&&o.T!==this.T){this.T=o.T;this.over=false}if(o.ph==='q'&&(!this.dl||this.dT!==o.T)){this.dT=o.T;this.t0??=Date.now()-(o.T*1000-o.left);this.dl=Date.now()+o.left}
       if(o.mine&&o.mine[this.id]!=null&&this.mine==null)this.mine=o.mine[this.id];
       this.s=o;this.draw()}
@@ -241,6 +255,12 @@ class Player{
     if(o.t==='ak'&&this.pend?.r===o.r)this.pend=null;
     if(o.t==='im'){this.imgs={[o.r]:o.d};this.key='';this.draw()}
     if(o.t==='bye'){this.st='bye';this.key='';this.draw()}}
+  late(){const k=this.s.q.k,v=this.val;if(k==='num'&&toNum(v)!=null)this.pick(toNum(v));else if(k==='txt'&&v?.trim())this.pick(v.trim());else if(k==='ord'&&this.seq?.length===this.s.q.o.length)this.pick(this.seq)}
+  ui(){const s=this.s,k=s.q.k,o=s.q.o,R=$('.ans-ui',this.root);if(!R)return;
+    if(k==='ord'){const paint=()=>{$$('[data-i]',R).forEach(b=>{const n=this.seq.indexOf(+b.dataset.i);b.firstChild.textContent=n<0?'':n+1;b.classList.toggle('sel',n>=0)});$('.snd',R).disabled=this.seq.length!==o.length};
+      $$('[data-i]',R).forEach(b=>b.onclick=()=>{const i=+b.dataset.i,n=this.seq.indexOf(i);n<0?this.seq.push(i):this.seq.splice(n,1);paint()});$('.snd',R).onclick=()=>this.seq.length===o.length&&this.pick([...this.seq]);paint();return}
+    const f=$('form',R),i=$('input',R),pv=$('.pv',R),up=()=>{this.val=i.value;const n=toNum(i.value);if(k==='num')pv.textContent=n==null?(i.value?'Escribe solo el número':' '):fv(n,s.q.u)};i.value=this.val||'';i.oninput=up;up();
+    f.onsubmit=e=>{e.preventDefault();const v=k==='num'?toNum(i.value):i.value.trim();if(v==null||v==='')return i.focus();i.blur();this.pick(v)};i.focus()}
   pick(a){if(this.mine!=null||this.over)return;this.mine=a;this.pend={t:'a',r:this.s.r,a,ms:Date.now()-this.t0};this.send(this.pend);this.draw()}
   draw(){
     const s=this.s,R=this.root,me=s?.res?.[this.id],key=[this.st,this.err,s?.ph,s?.r,this.mine,this.over,!!me,this.lost,this.st==='nick'&&!!s,this.st==='joining'&&this.n>150&&(this.net.up?1:2),!!this.imgs[s?.r]].join('|');
@@ -253,17 +273,17 @@ class Player{
       const tot=me?me[2]:this.tot||0;if(me)this.tot=me[2];
       h=`<div class="ph1"><span>${esc(this.nick)}</span><b>${nf(tot)}</b></div>`;
       if(!s||s.ph==='lobby')h+=c(`<p>Juegas como</p><div class="pts" style="overflow-wrap:anywhere">${esc(this.nick)}</div><h2>¡Estás dentro!</h2><p>Busca tu apodo en la pantalla del aula. Empezamos enseguida.</p>`);
-      else if(s.ph==='intro')h+=c(`<p>Pregunta ${s.i+1} de ${s.n}</p><h2>${esc(s.q.t)||'Prepárate'}</h2><p>${s.q.p===2?'Vale el doble. ':s.q.p===0?'Esta no da puntos. ':''}Cuanto antes aciertes, más puntos.</p>`);
-      else if(s.ph==='q'&&this.mine==null&&!this.over){const o=s.q.o,im=this.imgs[s.r];h+=`${s.q.t||im?`<div class="qq">${esc(s.q.t)}${im&&/^data:image\//.test(im)?`<img src="${esc(im)}" alt="Imagen de la pregunta">`:''}</div>`:''}<div class="tm"><i></i></div><div class="bt ${o.some(x=>x.length>22)?'l':''}">${o.map((x,i)=>`<button data-a="${i}" style="${tc(i)}">${shp(i)}${x?`<span>${esc(x)}</span>`:''}</button>`).join('')}</div>`}
-      else if(s.ph==='q')h+=c(this.mine!=null?`<div style="border-radius:24px;padding:14px;font-size:44px;${tc(this.mine)}">${shp(this.mine)}</div><h2>Respuesta enviada</h2><p>A ver qué ha puesto el resto…</p>`:`<h2>¡Tiempo!</h2><p>Esta se te ha escapado.</p>`);
+      else if(s.ph==='intro')h+=c(`<p>Pregunta ${s.i+1} de ${s.n}</p><h2>${esc(s.q.t)||'Prepárate'}</h2><p>${s.q.p===2?'Vale el doble. ':s.q.p===0?'Esta no da puntos. ':''}${esc(s.q.how||'Cuanto antes aciertes, más puntos.')}</p>`);
+      else if(s.ph==='q'&&this.mine==null&&!this.over){const o=s.q.o,im=this.imgs[s.r];h+=`${s.q.t||im?`<div class="qq">${esc(s.q.t)}${im&&/^data:image\//.test(im)?`<img src="${esc(im)}" alt="Imagen de la pregunta">`:''}</div>`:''}<div class="tm"><i></i></div>${s.q.k==='ord'?`<div class="ans-ui or">${o.map((x,i)=>`<button data-i="${i}" style="${tc(i)}"><b class="lt"></b><span>${esc(x)}</span></button>`).join('')}<button class="pri big snd">Enviar orden</button></div>`:s.q.k==='num'||s.q.k==='txt'?`<div class="ans-ui fl"><form autocomplete="off"><input id="resp${this.local?'p':''}" ${s.q.k==='num'?'inputmode="decimal" placeholder="Tu número"':'placeholder="Tu respuesta" autocapitalize="words" spellcheck="false"'} maxlength="${s.q.k==='num'?20:40}" autocomplete="off" aria-label="Tu respuesta"><p class="pv">&nbsp;</p><button class="pri big">Enviar</button></form></div>`:`<div class="bt ${o.some(x=>x.length>22)?'l':''}">${o.map((x,i)=>`<button data-a="${i}" style="${tc(i)}">${shp(i)}${x?`<span>${esc(x)}</span>`:''}</button>`).join('')}</div>${s.q.p===3?'<button class="pas" data-a="-1">Paso</button>':''}`}`}
+      else if(s.ph==='q')h+=c(this.mine!=null?`${!s.q.k||s.q.k==='quiz'||s.q.k==='vf'?TL[this.mine]?`<div style="border-radius:24px;padding:14px;font-size:44px;${tc(this.mine)}">${shp(this.mine)}</div>`:'':s.q.k!=='ord'&&this.mine!==true?`<div class="pts" style="overflow-wrap:anywhere">${esc(s.q.k==='num'?fv(this.mine,s.q.u):this.mine)}</div>`:''}<h2>${this.mine===-1?'Has pasado':'Respuesta enviada'}</h2><p>A ver qué ha puesto el resto…</p>`:`<h2>¡Tiempo!</h2><p>Esta se te ha escapado.</p>`);
       else if(s.ph==='end')h+=c(me?`<h2>${me[3]===1?'¡Has ganado!':me[3]<=3?'¡Al podio!':'Fin de la partida'}</h2><div class="pts">${me[3]}.º</div><p>${nf(me[2])} puntos, ${pl(me[6],'acierto','aciertos')} de ${s.n}</p>${s.top?rkRows(s.top,this.id):''}`:'<h2>Fin de la partida</h2>');
       else if(s.ph==='rank'&&s.top){h+=c(`<h2>${me?`Vas ${me[3]}.º`:'Clasificación'}</h2>${me?away(me):''}${rkRows(s.top,this.id)}`)}
-      else if(me){const ok=me[0];cls+=ok?' good':' miss';h+=c(`<h2>${ok?'¡Correcto!':me[5]==null?'Sin respuesta':'No era esa'}</h2>${ok&&me[1]?`<div class="pts">+${nf(me[1])}</div>`:''}${ok&&me[4]>1?`<p>Racha de ${me[4]} seguidas</p>`:''}${!ok&&s.cor?`<p>Era: ${s.cor.map(i=>esc(s.q.o[i]||LT[i])).join(' o ')}</p>`:''}<p><b>Vas ${me[3]}.º</b> de ${s.np}${me[7]>0?`, subes ${me[7]}`:me[7]<0?`, bajas ${-me[7]}`:''}</p>${away(me)}`)}
+      else if(me){const ok=me[0],no=me[5]==null,ps=me[5]===-1,part=!ok&&me[1]>0;cls+=ok?' good':part||ps?'':' miss';h+=c(`<h2>${no?'Sin respuesta':ps?'Has pasado':me[9]?esc(me[9]):ok?'¡Correcto!':'No era esa'}</h2>${me[1]?`<div class="pts">${me[1]>0?'+':'−'}${nf(Math.abs(me[1]))}</div>`:''}${ok&&me[4]>1?`<p>Racha de ${me[4]} seguidas</p>`:''}${(!ok||s.q.k==='num')&&s.sol?`<p>Era: <b>${esc(s.sol)}</b></p>`:''}<p><b>Vas ${me[3]}.º</b> de ${s.np}${me[7]>0?`, subes ${me[7]}`:me[7]<0?`, bajas ${-me[7]}`:''}</p>${away(me)}`)}
       else h+=c('<h2>Entras en la siguiente</h2><p>Esta pregunta ya estaba en marcha.</p>')}
     if(this.lost)h=`<div class="lost">Sin conexión con la sala. Reconectando…</div>`+h;
     R.className=cls;R.innerHTML=h;
-    const f=$('form',R);if(f){f.onsubmit=e=>{e.preventDefault();const v=f.nick.value.trim().replace(/\s+/g,' ').slice(0,15);if(!v)return f.nick.focus();this.nick=v;this.err='';this.st='joining';this.n=0;this.last=Date.now();this.join();this.draw()};if(ae!=null)f.nick.focus()}
-    $$('[data-a]',R).forEach(b=>b.onclick=()=>this.pick(+b.dataset.a));const x=$('[data-x]',R);if(x)x.onclick=()=>{ls.set('yo.'+this.code,null);this.exit?.()}}}
+    const f=this.st==='nick'&&$('form',R);if(f){f.onsubmit=e=>{e.preventDefault();const v=f.nick.value.trim().replace(/\s+/g,' ').slice(0,15);if(!v)return f.nick.focus();this.nick=v;this.err='';this.st='joining';this.n=0;this.last=Date.now();this.join();this.draw()};if(ae!=null)f.nick.focus()}
+    $$('[data-a]',R).forEach(b=>b.onclick=()=>this.pick(+b.dataset.a));if(this.st==='in'&&s?.ph==='q'&&this.mine==null&&!this.over)this.ui();const x=$('[data-x]',R);if(x)x.onclick=()=>{ls.set('yo.'+this.code,null);this.exit?.()}}}
 
 /* ---------- pantalla despierta y modo tele ---------- */
 let wl=null;async function awake(){try{if(!document.hidden&&(G||me)&&(!wl||wl.released))wl=await navigator.wakeLock?.request('screen')}catch{}}
@@ -275,19 +295,19 @@ const IDS=()=>Object.values(G.ps),ACT=()=>IDS().filter(p=>p.bot||Date.now()-p.se
 const BN=['Ohmio','Voltio','Amperio','Faradio','Julio','Vatio','Henrio','Tesla'];
 function out(o){o.h=G.hid;lsend('down',o);net?.send(o)}
 function stateMsg(){const q=G.qs[G.i],s={t:'s',ph:G.ph,i:G.i,n:G.qs.length,r:G.r,np:IDS().length};
-  if(q&&G.ph!=='lobby'&&G.ph!=='end'){const sh=G.opt.show;s.q={t:sh?q.t:'',p:q.p,o:G.ph==='intro'?[]:q.o.map(x=>sh?x.t:''),img:!!(sh&&q.img&&img(q.img))};s.T=q.T;
-    if(G.ph==='q'){s.left=Math.max(0,G.t0+q.T*1000-Date.now());s.mine={};for(const p of IDS())if(p.cur&&!p.bot)s.mine[p.id]=p.cur.a}}
-  if(['rev','rank','end'].includes(G.ph)){s.res={};for(const p of IDS())if(!p.bot)s.res[p.id]=[p.ok,p.pts,p.tot,p.rank,p.streak,p.la,p.hits,p.prev?p.prev-p.rank:0,gap(p)];s.top=topList(5);if(G.ph!=='end')s.cor=q.o.flatMap((x,i)=>x.ok?[i]:[])}
+  if(q&&G.ph!=='lobby'&&G.ph!=='end'){const sh=G.opt.show;s.q={t:sh?q.t:'',k:q.k,u:q.u||'',how:how(q),p:q.p,o:G.ph==='intro'?[]:q.o.map(x=>sh||q.k==='ord'?x.t:''),img:!!(sh&&q.img&&img(q.img))};s.T=q.T;
+    if(G.ph==='q'){s.left=Math.max(0,G.t0+q.T*1000-Date.now());s.mine={};for(const p of IDS())if(p.cur&&!p.bot)s.mine[p.id]=isC(q)?p.cur.a:true}}
+  if(['rev','rank','end'].includes(G.ph)){s.res={};for(const p of IDS())if(!p.bot)s.res[p.id]=[p.ok,p.pts,p.tot,p.rank,p.streak,p.la==null?null:isC(q)?p.la:1,p.hits,p.prev?p.prev-p.rank:0,gap(p),p.inf||''];s.top=topList(5);if(G.ph!=='end'){s.sol=isC(q)&&!G.opt.show?q.o.flatMap((x,i)=>x.ok?[LT[i]]:[]).join(' o '):solT(q);if(isC(q))s.cor=q.o.flatMap((x,i)=>x.ok?[i]:[])}}
   return s}
 function sync(){hbAt=Date.now();out(stateMsg())}
-function rec(){return{id:G.gid,title:G.title,at:Date.now(),qs:G.qs.slice(0,G.done).map(q=>({t:q.t,o:q.o})),ps:byRank().map(p=>({id:p.id,nick:p.nick,bot:p.bot,tot:p.tot,rank:p.rank,hits:p.hits,sel:G.qs.slice(0,G.done).map((_,i)=>p.sel?.[i]??null)}))}}
+function rec(){return{id:G.gid,title:G.title,at:Date.now(),qs:G.qs.slice(0,G.done).map(q=>({t:q.t,o:q.o,k:q.k||'quiz',p:q.p,v:q.v??null,u:q.u||'',w:q.w||null})),ps:byRank().map(p=>({id:p.id,nick:p.nick,bot:p.bot,tot:p.tot,rank:p.rank,hits:p.hits,sel:G.qs.slice(0,G.done).map((_,i)=>p.sel?.[i]??null),hit:G.qs.slice(0,G.done).map((_,i)=>p.log[i]?1:0)}))}}
 function saveRec(){if(!G.done||IDS().every(p=>p.bot))return;const x=rec();store.put('games',x.id,x).catch(()=>toast('No se ha podido guardar el historial. Copia los resultados para Excel.'))}
-const okA=(q,a)=>a!=null&&!!q.o[a]?.ok;
-function report(x){const pc=x.qs.map((q,i)=>x.ps.length?x.ps.filter(p=>okA(q,p.sel[i])).length/x.ps.length*100:0);
+const okA=(q,a,p,i)=>p?.hit?!!p.hit[i]:a!=null&&!!q.o[a]?.ok;
+function report(x){const pc=x.qs.map((q,i)=>x.ps.length?x.ps.filter(p=>okA(q,p.sel[i],p,i)).length/x.ps.length*100:0);
   return`<div class="two"><div class="card"><h3>Resultados</h3><table><thead><tr><th>Pos.</th><th>Apodo</th><th>Puntos</th><th>Aciertos</th></tr></thead><tbody>${x.ps.map(p=>`<tr><td>${+p.rank}</td><td>${esc(p.nick)}</td><td>${nf(p.tot)}</td><td>${+p.hits}/${x.qs.length}</td></tr>`).join('')}</tbody></table></div>
     <div class="card"><h3 style="margin-bottom:10px">Acierto por pregunta</h3>${x.qs.map((q,i)=>`<div class="pc ${pc[i]<50?'lo':''}"><span>${esc(q.t)}</span><u><i style="width:${pc[i]}%"></i></u><b>${Math.round(pc[i])}%</b></div>`).join('')}</div></div>
-    <div class="card"><h3>Qué respondió cada uno</h3><p style="margin:4px 0 10px">En verde, los aciertos. En rojo, los fallos. Una raya es que no contestó.</p><div class="scroll"><table class="mx"><thead><tr><th>Apodo</th>${x.qs.map((q,i)=>`<th title="${esc(q.t)}">Pregunta ${i+1}</th>`).join('')}</tr></thead><tbody>${x.ps.map(p=>`<tr><th>${esc(p.nick)}</th>${x.qs.map((q,i)=>{const a=p.sel[i],k=okA(q,a);return`<td class="${a==null?'':k?'si':'nop'}">${a==null?'—':(k?'✓ ':'✗ ')+esc(q.o[a]?.t)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>`}
-const tsv=x=>{const c=v=>{v=String(v).replace(/\s+/g,' ');return/^[=+\-@]/.test(v)?"'"+v:v};return[['Posición','Apodo','Puntos','Aciertos',...x.qs.flatMap((q,i)=>[`P${i+1}: ${q.t}`,`P${i+1} acierto`])],...x.ps.map(p=>[p.rank,p.nick,p.tot,p.hits,...x.qs.flatMap((q,i)=>{const a=p.sel[i];return[a==null?'Sin respuesta':q.o[a]?.t??'',okA(q,a)?1:0]})])].map(w=>w.map(c).join('\t')).join('\n')};
+    <div class="card"><h3>Qué respondió cada uno</h3><p style="margin:4px 0 10px">En verde, los aciertos. En rojo, los fallos. Una raya es que no contestó.</p><div class="scroll"><table class="mx"><thead><tr><th>Apodo</th>${x.qs.map((q,i)=>`<th title="${esc(q.t)}">Pregunta ${i+1}</th>`).join('')}</tr></thead><tbody>${x.ps.map(p=>`<tr><th>${esc(p.nick)}</th>${x.qs.map((q,i)=>{const a=p.sel[i],k=okA(q,a,p,i);return`<td class="${a==null?'':k?'si':'nop'}">${a==null?'—':(k?'✓ ':'✗ ')+esc(ansT(q,a))}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>`}
+const tsv=x=>{const c=v=>{v=String(v).replace(/\s+/g,' ');return/^[=+\-@]/.test(v)?"'"+v:v};return[['Posición','Apodo','Puntos','Aciertos',...x.qs.flatMap((q,i)=>[`P${i+1}: ${q.t}`,`P${i+1} acierto`])],...x.ps.map(p=>[p.rank,p.nick,p.tot,p.hits,...x.qs.flatMap((q,i)=>{const a=p.sel[i];return[a==null?'Sin respuesta':ansT(q,a),okA(q,a,p,i)?1:0]})])].map(w=>w.map(c).join('\t')).join('\n')};
 function missing(){const e=$('#falt');if(!e||!G)return;const m=IDS().filter(p=>!p.cur);e.textContent=m.length?'Faltan: '+m.slice(0,8).map(p=>p.nick).join(', ')+(m.length>8?` y ${m.length-8} más`:''):'Han contestado todos'}
 function saveG(){ls.set('game',G&&G.ph!=='end'?G:null)}
 const imAt={};function sendImg(){const q=G.qs[G.i],d=G.opt.show&&q?.img&&img(q.img);if(d&&Date.now()-(imAt[G.r]||0)>1500){imAt[G.r]=Date.now();out({t:'im',r:G.r,d})}}
@@ -302,23 +322,28 @@ function hostOn(o){if(!G||!o.id)return;const p=G.ps[o.id];
   if(o.t==='im'&&o.r===G.r)sendImg();
   if(o.t==='a'&&o.r===G.r){out({t:'ak',id:o.id,r:o.r});answer(p,o.a,+o.ms)}}
 function addP(id,tok,nick,bot){G.ps[id]={id,tok,nick,bot:!!bot,tot:0,streak:0,hits:0,cur:null,seen:Date.now(),rank:IDS().length+1,log:[],sel:[],ok:0,pts:0,la:null};if(!bot)snd.join();saveG();if(G.ph==='lobby')drawPpl()}
-function answer(p,a,ms){const q=G.qs[G.i];if(G.ph!=='q'||p.cur||!Number.isInteger(a)||!q.o[a])return;const el=Date.now()-G.t0;p.cur={a,ms:clamp(Number.isFinite(ms)?ms:el,Math.max(0,el-2500),el)};saveG();
+function answer(p,a,ms){const q=G.qs[G.i];if(G.ph!=='q'||p.cur||!valA(q,a))return;const el=Date.now()-G.t0;p.cur={a,ms:clamp(Number.isFinite(ms)?ms:el,Math.max(0,el-2500),el)};saveG();
   const n=IDS().filter(x=>x.cur).length,c=$('#cnt');if(c)c.textContent=n;missing();if(ACT().every(x=>x.cur))setTimeout((r)=>{if(G&&G.ph==='q'&&G.r===r)reveal()},500,G.r)}
 function rankAll(){IDS().sort((a,b)=>b.tot-a.tot||a.nick.localeCompare(b.nick)).forEach((p,i,A)=>p.rank=i&&A[i-1].tot===p.tot?A[i-1].rank:i+1)}
 const gap=p=>{const A=byRank(),b=A.filter(x=>x.rank<p.rank).pop();return b?[b.nick,b.tot-p.tot]:null};
 const topList=n=>byRank().slice(0,n).map(p=>[p.rank,p.nick,p.tot,p.pts,p.prev?p.prev-p.rank:0,p.id]);
-const rkRows=(T,me)=>{const mx=Math.max(1,...T.map(t=>t[2]));return`<div class="rk">${T.map((t,i)=>`<div class="${t[0]===1&&t[2]?'one':''} ${me&&t[5]===me?'me':''}" style="animation-delay:${i*.06}s"><b>${+t[0]}.º</b><span>${esc(t[1])}</span>${t[4]?`<em class="${t[4]<0?'dw':''}">${t[4]>0?'▲':'▼'} ${Math.abs(t[4])}</em>`:''}${!me&&t[3]?`<em>+${nf(t[3])}</em>`:''}<b>${nf(t[2])}</b><i style="width:${clamp(t[2]/mx*100,0,100)}%"></i></div>`).join('')}</div>`};
+const rkRows=(T,me)=>{const mx=Math.max(1,...T.map(t=>t[2]));return`<div class="rk">${T.map((t,i)=>`<div class="${t[0]===1&&t[2]?'one':''} ${me&&t[5]===me?'me':''}" style="animation-delay:${i*.06}s"><b>${+t[0]}.º</b><span>${esc(t[1])}</span>${t[4]?`<em class="${t[4]<0?'dw':''}">${t[4]>0?'▲':'▼'} ${Math.abs(t[4])}</em>`:''}${!me&&t[3]?`<em class="${t[3]<0?'dw':''}">${t[3]>0?'+':'−'}${nf(Math.abs(t[3]))}</em>`:''}<b>${nf(t[2])}</b><i style="width:${clamp(t[2]/mx*100,0,100)}%"></i></div>`).join('')}</div>`};
 function leadTxt(){const A=byRank(),f=A.filter(p=>p.rank===1);if(!A.length||!A[0].tot)return'Nadie ha puntuado todavía';if(f.length>1)return`Empate en cabeza: <b>${f.slice(0,3).map(p=>esc(p.nick)).join(', ')}</b> con ${nf(A[0].tot)} puntos`;return`Va primero <b>${esc(A[0].nick)}</b> con ${nf(A[0].tot)} puntos`+(A[1]?`, ${nf(A[0].tot-A[1].tot)} más que ${esc(A[1].nick)}`:'')}
 function leadTag(){const A=byRank();return['intro','q','rev'].includes(G.ph)&&A[0]?.tot?`<span class="ld">1.º ${esc(A[0].nick)}, ${nf(A[0].tot)}</span>`:''}
 const byRank=()=>IDS().sort((a,b)=>a.rank-b.rank||a.nick.localeCompare(b.nick));
-function reveal(){const q=G.qs[G.i];G.ph='rev';for(const p of IDS()){const c=p.cur,ok=!!(c&&q.o[c.a].ok);p.ok=ok?1:0;p.la=c?c.a:null;p.streak=ok?p.streak+1:0;if(ok)p.hits++;
-    p.pts=ok&&q.p?Math.round((500+500*(1-clamp(c.ms/(q.T*1000),0,1)))*q.p)+Math.min(500,100*(p.streak-1)):0;p.tot+=p.pts;p.log[G.i]=ok?1:0;(p.sel??=[])[G.i]=c?c.a:null}G.done=G.i+1
-  for(const p of IDS())p.prev=G.i?p.rank:null;rankAll();snd.end();go()}
+function reveal(){const q=G.qs[G.i],P=IDS(),mul=q.p===3?1:q.p,right=q.k==='ord'&&seqOK(q),best=q.k==='num'?Math.min(...P.filter(p=>p.cur).map(p=>Math.abs(p.cur.a-q.v))):0;G.ph='rev';
+  for(const p of P){const c=p.cur,sp=c?500+500*(1-clamp(c.ms/(q.T*1000),0,1)):0;let ok=false,pt=0;p.inf='';
+    if(c){if(q.k==='num'){const e=Math.abs(c.a-q.v),f=Math.max(0,1-e/(q.tol||Math.max(Math.abs(q.v)*.4,1))),near=e===best;ok=near||f>=.6;pt=1000*f+(near?500:0);p.inf=e===0?'¡Exacto!':near?'¡El más cercano!':f>0?'Te has acercado':'Muy lejos'}
+      else if(q.k==='ord'){const n=c.a.filter((x,i)=>x===right[i]).length;ok=n===right.length;pt=ok?sp:n*100;p.inf=ok?'¡Orden perfecto!':`${n} en su sitio`}
+      else{ok=q.k==='txt'?txtOK(q,c.a):!!q.o[c.a]?.ok;pt=ok?sp:q.p===3&&c.a!==-1?-500:0}}
+    p.ok=ok?1:0;p.la=c?c.a:null;p.streak=ok?p.streak+1:0;if(ok)p.hits++;
+    p.pts=mul?Math.round(pt*mul)+(ok&&q.k!=='num'?Math.min(500,100*(p.streak-1)):0):0;if(p.tot+p.pts<0)p.pts=-p.tot;p.tot+=p.pts;p.log[G.i]=p.ok;(p.sel??=[])[G.i]=p.la}G.done=G.i+1;
+  for(const p of P)p.prev=G.i?p.rank:null;rankAll();snd.end();go()}
 const AUTO={rev:7000,rank:7000},autoOn=()=>G.opt.auto!==false&&AUTO[G.ph];
 function go(){G.at=Date.now();G.left=AUTO[G.ph]||0;saveG();sync();drawStage()}
 function ask(i){G.i=i;G.r++;G.ph='intro';for(const p of IDS())p.cur=null;G.t0=Date.now();snd.go();go();sendImg()}
 function next(){if(!G)return;if(G.ph==='lobby'){if(IDS().length)ask(0)}else if(G.ph==='intro')startQ();else if(G.ph==='q')reveal();else if(G.ph==='rev'){G.ph=G.i+1<G.qs.length?'rank':'end';if(G.ph==='end'){snd.win();saveRec()}go()}else if(G.ph==='rank')ask(G.i+1)}
-function startQ(){G.ph='q';G.t0=Date.now();go();const q=G.qs[G.i],r=G.r;IDS().filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!G||G.r!==r||G.ph!=='q')return;const ri=q.o.findIndex(x=>x.ok);answer(p,Math.random()<.6?ri:Math.random()*q.o.length|0,NaN)},900+Math.random()*Math.min(9000,q.T*900)))}
+function startQ(){G.ph='q';G.t0=Date.now();go();const q=G.qs[G.i],r=G.r;IDS().filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!G||G.r!==r||G.ph!=='q')return;const w=Math.random()<.6;answer(p,q.k==='num'?Math.round(q.v*(.6+Math.random()*.8)):q.k==='txt'?(w?q.w[0]:'ni idea'):q.k==='ord'?(w?seqOK(q):shuf(q.o.map((_,i)=>i))):w?q.o.findIndex(x=>x.ok):Math.random()*q.o.length|0,NaN)},900+Math.random()*Math.min(9000,q.T*900)))}
 let lastS,lastT=0;function tickG(){if(!G)return;const N=Date.now(),dt=clamp(N-lastT,0,1500);lastT=N;
   if(autoOn()){const on=!G.pause&&(!net||net.up)&&ACT().length;if(on)G.left-=dt;const b=$('#go'),t=b?.dataset.l+(G.pause?'':on?` (${Math.max(1,Math.ceil(G.left/1000))})`:' (esperando conexión)');if(b&&b.textContent!==t)b.textContent=t;if(on&&G.left<=0)return next()}
   if(G.ph==='intro'&&N-G.t0>(G.qs[G.i].img?5000:3800))startQ();
@@ -328,7 +353,9 @@ let lastS,lastT=0;function tickG(){if(!G)return;const N=Date.now(),dt=clamp(N-la
 function openRoom(qz){const bad=check(qz);if(bad)return edit(qz.id,bad.i,bad.m);
   const opt={sq:false,so:true,show:true,auto:true,...ls.get('opt')};
   G={gid:uid(),done:0,code:String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000),hid:uid(),title:qz.title,src:qz.qs,qid:qz.id,opt,qs:[],ph:'lobby',i:-1,r:0,ps:{},t0:0,born:Date.now()};runRoom()}
-function prep(){let q=G.src.map(q=>{let o=q.o.filter(x=>x.t.trim()).map(x=>({t:x.t.trim(),ok:!!x.ok}));if(G.opt.so&&q.k!=='vf')o=shuf(o);return{t:q.t.trim(),T:q.T,p:q.p,img:q.img||'',o}});G.qs=G.opt.sq?shuf(q):q}
+function prep(){let q=G.src.map(q=>{const b={k:q.k||'quiz',t:q.t.trim(),T:q.T,p:q.p,img:q.img||'',o:[]};if(q.k==='num')return{...b,v:+q.v,u:q.u||'',tol:+q.tol||0};if(q.k==='txt')return{...b,w:q.w.filter(x=>x.trim())};
+    let o=q.o.filter(x=>x.t.trim());if(q.k==='ord'){o=o.map((x,n)=>{const[t,d='']=x.t.split('|');return{t:t.trim(),d:d.trim(),n}});const a=o;do o=shuf(a);while(o.every((x,i)=>x.n===i));return{...b,o}}
+    o=o.map(x=>({t:x.t.trim(),ok:!!x.ok}));if(G.opt.so&&q.k!=='vf')o=shuf(o);return{...b,o}});G.qs=G.opt.sq?shuf(q):q}
 function runRoom(){view='room';if(!G.qs.length)prep();G.born=Date.now();
   loc.up.add(hostOn);if(!IN_CLAUDE)net=new Net(G.code,true,hostOn);
   app.innerHTML='<div id="host"><div id="tabs"><button data-t="0" class="on">Pantalla del aula</button><button data-t="1">Móvil del alumno</button></div><div id="stage"></div></div>';
@@ -337,7 +364,7 @@ function tab(n){const h=$('#host');h.classList.toggle('t0',!n);h.classList.toggl
 function openDock(){if(dock)return closeDock();const d=document.createElement('div');d.id='dock';d.innerHTML='<p>Así lo ve un alumno en su móvil. Pon un apodo y juega.</p><div class="ph"><div></div></div>';$('#host').append(d);$('#host').classList.add('dk');tab(1);const r=$('.ph>div',d);dock=new Player(r,G.code,true,closeDock);drawStage()}
 function closeDock(){dock?.stop();dock=null;$('#dock')?.remove();$('#host')?.classList.remove('dk','t0','t1')}
 function leave(){if(G){if(G.ph!=='end')saveRec();out({t:'bye'})}const n=net;net=null;setTimeout(()=>n?.stop(),700);clearInterval(loop);closeDock();loc.up.delete(hostOn);G=null;saveG();wl?.release().catch(()=>{});wl=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});library()}
-const joinURL=()=>location.href.split(/[?#]/)[0]+'#'+G.code;
+const joinURL=()=>location.href.split(/[?#]/)[0]+'?v='+VER+'#'+G.code;
 function drawPpl(){const e=$('#ppl');if(!e)return drawStage();const P=IDS();e.innerHTML=P.map(p=>`<button data-k="${esc(p.id)}" class="${p.bot||Date.now()-p.seen<26000?'':'off'}" title="Sacar a ${esc(p.nick)}"><span>${esc(p.nick)}</span></button>`).join('')||'<p style="font-size:20px;font-weight:700">Esperando a que entre gente…</p>';
   $('#np').textContent=P.length;$('#go').disabled=!P.length;
   $$('button',e).forEach(b=>b.onclick=()=>{const p=G.ps[b.dataset.k];if(!p)return;delete G.ps[p.id];out({t:'kick',id:p.id});saveG();drawPpl();toast(p.nick+' está fuera')})}
@@ -345,14 +372,16 @@ function drawStage(){const S=$('#stage');if(!S)return;const q=G.qs[G.i],ph=G.ph;
   const live=!!net,L={lobby:'Empezar',intro:'Saltar',q:'Terminar ya',rev:G.i+1<G.qs.length?'Clasificación':'Ver podio',rank:'Siguiente pregunta'}[ph];
   let h=`<div class="hb"><span>${ph==='lobby'||ph==='end'?esc(G.title||'Sin título'):`Pregunta ${G.i+1} de ${G.qs.length}`}</span><span class="sp"></span>${leadTag()}${ph==='q'?'<button data-p10>+10 s</button>':''}${ph!=='lobby'?`<span class="cd">Sala ${G.code}</span>`:''}${G.opt.auto!==false&&ph!=='lobby'&&ph!=='end'?`<button data-pa>${G.pause?'Seguir solo':'Pausar'}</button>`:''}${icb(mute?'mut':'snd',mute?'Activar sonido':'Silenciar','data-mu')}${icb('fs','Pantalla completa','data-fs')}${icb('x','Cerrar sala','data-cl')}${L?`<button class="pri" id="go" data-l="${L}">${L}</button>`:''}</div><div class="mid ph-${ph}">`;
   if(ph==='lobby'){const u=joinURL();
-    h+=live?`<div class="join"><div><p class="url">Entra en ${esc(u.split('#')[0].replace(/^https?:\/\//,''))} y pon el código</p><div class="code">${G.code}</div><p id="conn" style="font-weight:700">Conectando…</p><p id="nonet" hidden class="err" style="color:var(--red);font-weight:700">Este wifi no deja conectar. Quita el wifi y usa los datos del móvil, o comparte internet desde un móvil.</p></div>${qr(u)}</div>`
+    h+=live?`<div class="join"><div><p class="url">Entra en ${esc(u.split('?')[0].replace(/^https?:\/\//,''))} y pon el código</p><div class="code">${G.code}</div><p id="conn" style="font-weight:700">Conectando…</p><p id="nonet" hidden class="err" style="color:var(--red);font-weight:700">Este wifi no deja conectar. Quita el wifi y usa los datos del móvil, o comparte internet desde un móvil.</p></div>${qr(u)}</div>`
      :`<div class="join"><div><p class="url">Sala de prueba</p><div class="code">${G.code}</div><p>Dentro de Claude no pueden conectarse otros móviles. Aquí juegas tú con el móvil de prueba y alumnos simulados.</p></div>${MINI.replace('<svg','<svg style="height:150px;width:100px"')}</div>`;
     h+=`<div class="row" style="justify-content:center"><h2 style="font-size:26px"><span id="np">0</span> en la sala</h2>${live?'<button class="pri tvb" data-fs>Poner a pantalla completa</button>':''}<button data-ph>${dock?'Cerrar el móvil de prueba':'Abrir un móvil de prueba'}</button><button data-bot>Añadir alumnos simulados</button></div><div class="ppl" id="ppl"></div><div class="sp"></div>
     <div class="opt">${[['auto','Pasar las preguntas solo'],['sq','Mezclar preguntas'],['so','Mezclar respuestas'],['show','Ver pregunta y respuestas también en el móvil']].map(([k,t])=>`<label><input type="checkbox" id="o-${k}" data-o="${k}" ${G.opt[k]?'checked':''}>${t}</label>`).join('')}</div>`}
-  else if(ph==='intro')h+=`<div class="cen" style="flex-direction:column;justify-content:center;text-align:center"><h2 style="font-size:clamp(30px,6.4cqw,84px)">${esc(q.t)}</h2><p style="font-size:22px;font-weight:700">${q.T} segundos${q.p===2?', puntos dobles':q.p===0?', sin puntos':''}</p></div>`;
-  else if(ph==='q'||ph==='rev'){const rv=ph==='rev',cn=q.o.map((_,i)=>IDS().filter(p=>p.cur?.a===i).length),mx=Math.max(1,IDS().length),im=q.img&&img(q.img),hit=IDS().filter(p=>p.ok).length;
+  else if(ph==='intro')h+=`<div class="cen" style="flex-direction:column;justify-content:center;text-align:center"><h2 style="font-size:clamp(30px,6.4cqw,84px)">${esc(q.t)}</h2><p style="font-size:22px;font-weight:700">${q.T} segundos${q.p===2?', puntos dobles':q.p===0?', sin puntos':''}. ${esc(how(q))}</p></div>`;
+  else if(ph==='q'||ph==='rev'){const rv=ph==='rev',cn=isC(q)?q.o.map((_,i)=>IDS().filter(p=>p.cur?.a===i).length):[],mx=Math.max(1,IDS().length),im=q.img&&img(q.img),hit=IDS().filter(p=>p.ok).length;
     h+=`<div class="qt"><h2>${esc(q.t)}</h2></div><div class="cen">${rv?`<div class="num">${hit}<small>${hit===1?'acierto':'aciertos'}</small></div>`:'<div class="clk" id="clk"><b></b></div>'}${im?`<img src="${esc(im)}" alt="Imagen de la pregunta">`:''}<div class="num"><span id="cnt">${IDS().filter(p=>p.cur).length}</span><small>de ${IDS().length} han respondido</small></div></div>${rv?'':'<p id="falt" style="text-align:center;font-weight:700"></p>'}
-    <div class="ans">${q.o.map((x,i)=>`<div class="an ${rv&&!x.ok?'no':''}" style="${tc(i)}">${shp(i)}<span>${esc(x.t)}</span>${rv?`<em>${cn[i]}</em><i style="width:${cn[i]/mx*100}%"></i>`:''}</div>`).join('')}</div>`}
+    ${q.k==='num'||q.k==='txt'?rv?`<div class="sol"><b>${esc(solT(q))}</b></div>${q.k==='num'?`<div class="cerca">${IDS().filter(p=>p.cur).sort((a,b)=>Math.abs(a.cur.a-q.v)-Math.abs(b.cur.a-q.v)).slice(0,6).map((p,i)=>`<span class="${i?'':'one'}"><b>${esc(p.nick)}</b> ${esc(fv(p.cur.a,q.u))}</span>`).join('')||'<span>Nadie ha contestado</span>'}</div>`:''}`:`<div class="sol wait"><b>${q.k==='num'?'¿Cuánto?':'Escríbelo'}</b><p>${esc(how(q))}</p></div>`
+     :q.k==='ord'?`<div class="ans">${(rv?seqOK(q):q.o.map((_,i)=>i)).map((i,n)=>`<div class="an" style="${tc(i)}">${rv?`<b class="lt">${n+1}</b>`:shp(i)}<span>${esc(q.o[i].t)}</span>${rv&&q.o[i].d?`<em class="dt">${esc(q.o[i].d)}</em>`:''}</div>`).join('')}</div>`
+     :`<div class="ans">${q.o.map((x,i)=>`<div class="an ${rv&&!x.ok?'no':''}" style="${tc(i)}">${shp(i)}<span>${esc(x.t)}</span>${rv?`<em>${cn[i]}</em><i style="width:${cn[i]/mx*100}%"></i>`:''}</div>`).join('')}</div>`}`}
   else if(ph==='rank'){const T=topList(400);h+=`<h2 style="text-align:center;font-size:clamp(28px,4.4cqw,50px)">Clasificación</h2><p class="lead">${leadTxt()}</p>${rkRows(T.slice(0,8))}<div class="rest">${T.slice(8).map(t=>`<span>${t[0]}.º ${esc(t[1])}, ${nf(t[2])}</span>`).join('')}</div>`}
   else{const A=byRank(),T=[A[1],A[0],A[2]],ht=[130,190,96];
     h+=`<h2 style="text-align:center;font-size:clamp(32px,5.5cqw,64px)">Podio</h2><div class="pod">${T.map((p,i)=>p?`<div style="animation-delay:${[.5,1,0][i]}s"><strong>${esc(p.nick)}</strong><p style="--h:${ht[i]}px">${p.rank}.º<small>${nf(p.tot)}</small></p></div>`:'<div></div>').join('')}</div>
@@ -371,177 +400,82 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)net?.wake(
 
 /* ---------- biblioteca y editor ---------- */
 let view='',curId=null;
-const newQ=(k='quiz')=>({id:uid(6),k,t:'',T:20,p:1,img:'',o:k==='vf'?[{t:'Verdadero',ok:true},{t:'Falso',ok:false}]:Array.from({length:4},()=>({t:'',ok:false}))});
-const mk=(id,title,L)=>({id,title,qs:L.map(([t,o,T=20,p=1],i)=>({id:id+i,k:o.length===2?'vf':'quiz',t,T,p,img:'',o:o.map(x=>({t:x.replace('*',''),ok:x[0]==='*'}))}))});
-const EXS=[mk('culturamedia','Cultura general, nivel medio',[
-  ['¿Cuál es la capital de Australia?',['*Canberra','Sídney','Melbourne','Perth'],15],
-  ['¿En qué museo está el «Guernica» de Picasso?',['*Reina Sofía','Museo del Prado','Museo Thyssen','Guggenheim de Bilbao'],15],
-  ['¿Cuál es el planeta más grande del sistema solar?',['*Júpiter','Saturno','Neptuno','La Tierra'],15],
-  ['¿En qué año pisó el ser humano la Luna por primera vez?',['*1969','1959','1975','1981'],15],
-  ['¿Quién escribió «Cien años de soledad»?',['*Gabriel García Márquez','Mario Vargas Llosa','Jorge Luis Borges','Pablo Neruda'],15],
-  ['¿Cuántos huesos tiene el cuerpo de una persona adulta?',['*206','156','306','412'],15],
-  ['¿Cuál es el río más largo de la península ibérica?',['*Tajo','Ebro','Duero','Guadalquivir'],15],
-  ['¿Qué metal tiene el símbolo químico Ag?',['*Plata','Oro','Aluminio','Mercurio'],15],
-  ['¿En qué año cayó el Muro de Berlín?',['*1989','1979','1985','1993'],15],
-  ['Los murciélagos son mamíferos.',['*Verdadero','Falso'],10],
-  ['¿Cuál es el país más grande del mundo por superficie?',['*Rusia','Canadá','China','Estados Unidos'],15],
-  ['¿Quién pintó «La noche estrellada»?',['*Vincent van Gogh','Claude Monet','Edvard Munch','Paul Cézanne'],15],
-  ['¿Qué océano hay entre África y Australia?',['*Índico','Atlántico','Pacífico','Ártico'],15],
-  ['¿Cuál es la moneda de Suecia?',['*Corona','Euro','Franco','Marco'],15],
-  ['¿Qué órgano produce la insulina?',['*Páncreas','Hígado','Riñón','Bazo'],15],
-  ['¿Cuántos jugadores tiene en pista cada equipo de voleibol?',['*6','5','7','8'],15],
-  ['¿Qué arquitecto diseñó el museo Guggenheim de Bilbao?',['*Frank Gehry','Santiago Calatrava','Norman Foster','Rafael Moneo'],15],
-  ['¿Quién escribió «La casa de Bernarda Alba»?',['*Federico García Lorca','Valle-Inclán','Antonio Machado','Buero Vallejo'],15],
-  ['El español es la lengua oficial de Brasil.',['Verdadero','*Falso'],10],
-  ['¿Qué gas toman las plantas del aire para hacer la fotosíntesis?',['*Dióxido de carbono','Oxígeno','Nitrógeno','Hidrógeno'],15],
-  ['¿Cuál es la montaña más alta de España?',['*Teide','Mulhacén','Aneto','Veleta'],15],
-  ['¿En qué año se aprobó la actual Constitución española?',['*1978','1975','1981','1986'],15],
-  ['¿Quién es el dios griego del mar?',['*Poseidón','Hades','Ares','Apolo'],15],
-  ['¿Cuál es la capital de Marruecos?',['*Rabat','Casablanca','Marrakech','Tánger'],15],
-  ['¿Quién compuso «Las cuatro estaciones»?',['*Vivaldi','Mozart','Bach','Beethoven'],15],
-  ['¿Cuántos minutos tiene un día?',['*1.440','1.240','1.640','2.400'],25],
-  ['¿Cuál es el animal terrestre más rápido?',['*Guepardo','León','Gacela','Caballo'],10],
-  ['¿Quién propuso la evolución por selección natural?',['*Charles Darwin','Gregor Mendel','Isaac Newton','Louis Pasteur'],15,2],
-  ['¿Qué civilización construyó Machu Picchu?',['*Inca','Azteca','Maya','Olmeca'],15,2],
-  ['¿Qué ciudad acogió los Juegos Olímpicos de 2016?',['*Río de Janeiro','Londres','Tokio','Pekín'],15,2]]),
- mk('futbol2','Fútbol de nuestra época, 2006-2026',[
-  ['¿Quién dio a Iniesta el pase del gol en la final del Mundial de 2010?',['*Cesc Fàbregas','Xavi','Fernando Torres','Jesús Navas'],15],
-  ['¿Quién ganó el Balón de Oro al mejor jugador del Mundial de 2010?',['*Diego Forlán','Wesley Sneijder','Andrés Iniesta','David Villa'],15],
-  ['¿Cómo se llamaba el balón del Mundial de 2006?',['*Teamgeist','Jabulani','Brazuca','Fevernova'],15],
-  ['¿Qué francés falló su penalti en la final del Mundial de 2006?',['*Trezeguet','Wiltord','Abidal','Sagnol'],15],
-  ['¿Quién marcó el penalti decisivo contra Italia en los cuartos de la Eurocopa 2008?',['*Cesc Fàbregas','David Villa','Santi Cazorla','Marcos Senna'],15],
-  ['¿Quién fue el Pichichi de la Liga 2007-08, con 27 goles?',['*Dani Güiza','Luis Fabiano','Sergio Agüero','Raúl'],15],
-  ['¿Quién marcó el 3-3 del Bayern que eliminó al Getafe en el minuto 120, en 2008?',['*Luca Toni','Ribéry','Klose','Podolski'],15],
-  ['¿Cómo acabó la ida del «Alcorconazo» contra el Real Madrid en 2009?',['*4-0','3-0','4-1','5-1'],10],
-  ['¿Quién quedó segundo en el Balón de Oro de 2010, por detrás de Messi?',['*Andrés Iniesta','Xavi','Cristiano Ronaldo','Wesley Sneijder'],15],
-  ['¿Qué entrenador ganó la Champions de 2012 con el Chelsea?',['*Roberto Di Matteo','André Villas-Boas','Rafa Benítez','Carlo Ancelotti'],15],
-  ['¿Quién fue el máximo goleador del Mundial de 2014?',['*James Rodríguez','Thomas Müller','Neymar','Lionel Messi'],15],
-  ['¿Quién marcó el gol de Brasil en el 1-7 contra Alemania?',['*Óscar','Hulk','Fred','Neymar'],15],
-  ['¿Quién asistió a Götze en el gol de la final del Mundial de 2014?',['*Schürrle','Müller','Kroos','Özil'],15],
-  ['El Atlético ganó la Liga de 2014 empatando 1-1 en el Camp Nou. ¿Quién marcó para el Barça?',['*Alexis Sánchez','Messi','Pedro','Neymar'],20],
-  ['¿Quién marcó en el 94 el gol que metió al Sevilla en la final de la Europa League 2014?',['*M’Bia','Gameiro','Bacca','Rakitić'],15],
-  ['¿Quién fue el máximo goleador de la Premier 2015-16, la que ganó el Leicester?',['*Harry Kane','Jamie Vardy','Sergio Agüero','Romelu Lukaku'],15],
-  ['¿Qué jugador del Atlético falló su penalti en la final de Champions de 2016?',['*Juanfran','Griezmann','Saúl','Gabi'],15],
-  ['¿Quién marcó el gol de Portugal en la final de la Eurocopa 2016?',['*Éder','Nani','Quaresma','Renato Sanches'],15],
-  ['¿Quién marcó el gol del PSG en el 6-1 de la remontada del Barça?',['*Cavani','Di María','Draxler','Lucas Moura'],15],
-  ['¿Quién marcó el 3-0 de la Roma que eliminó al Barça en 2018?',['*Manolas','Džeko','De Rossi','El Shaarawy'],15],
-  ['¿Quién falló el último penalti de España contra Rusia en el Mundial de 2018?',['*Iago Aspas','Koke','Sergio Ramos','Saúl'],15],
-  ['¿De qué equipo fichó el Barça a Martin Braithwaite en 2020?',['*Leganés','Getafe','Alavés','Eibar'],10],
-  ['¿Quién falló el último penalti de la final de la Europa League 2021 contra el Villarreal?',['*David de Gea','Bruno Fernandes','Marcus Rashford','Paul Pogba'],15],
-  ['¿Quién marcó el penalti que dio a Argentina el Mundial de 2022?',['*Gonzalo Montiel','Paulo Dybala','Leandro Paredes','Lautaro Martínez'],15],
-  ['¿Quién asistió a Oyarzabal en el gol que dio a España la Eurocopa 2024?',['*Cucurella','Dani Olmo','Nico Williams','Lamine Yamal'],15],
-  ['¿Quién marcó dos goles en el 5-0 del PSG al Inter en la final de Champions de 2025?',['*Désiré Doué','Dembélé','Kvaratskhelia','Achraf'],15],
-  ['¿Quién falló el último penalti del Arsenal en la final de Champions de 2026?',['*Gabriel Magalhães','Eberechi Eze','Declan Rice','Kai Havertz'],15],
-  ['¿Quién marcó el gol de España en la final del Mundial de 2026?',['*Ferran Torres','Mikel Oyarzabal','Lamine Yamal','Dani Olmo'],10,2],
-  ['¿Quién fue elegido mejor jugador joven del Mundial de 2026?',['*Pau Cubarsí','Lamine Yamal','Désiré Doué','Endrick'],15,2],
-  ['¿Cuántos goles encajó España en todo el Mundial de 2026?',['*1','0','2','3'],10,2]]),
- mk('futbol','Fútbol histórico, modo difícil',[
-  ['¿Quién marcó el primer gol de la historia de los Mundiales, en 1930?',['*Lucien Laurent','Guillermo Stábile','Bert Patenaude','Héctor Castro'],20],
-  ['¿Quién tiene el récord de goles en un solo Mundial, con 13?',['*Just Fontaine','Sándor Kocsis','Gerd Müller','Eusebio'],15],
-  ['¿A qué equipo ganó el Real Madrid la primera final de la Copa de Europa, en 1956?',['*Stade de Reims','Fiorentina','Milan','Partizán'],20],
-  ['¿Quién marcó el gol decisivo del Maracanazo de 1950?',['*Ghiggia','Schiaffino','Obdulio Varela','Óscar Míguez'],15],
-  ['¿Cuál fue el primer equipo británico en ganar la Copa de Europa?',['*Celtic','Manchester United','Liverpool','Rangers'],15],
-  ['¿Qué selección ganó la primera Eurocopa, en 1960?',['*Unión Soviética','Yugoslavia','Checoslovaquia','Francia'],15],
-  ['¿Quién marcó el gol que dio a España la Eurocopa de 1964?',['*Marcelino','Pereda','Amancio','Luis Suárez'],15],
-  ['¿Qué equipo ganó la primera Liga española, la de 1928-29?',['*Barcelona','Real Madrid','Athletic Club','Real Unión'],15],
-  ['El Balón de Oro lo ha ganado un portero.',['*Verdadero','Falso'],10],
-  ['¿Qué español ganó el Balón de Oro en 1960?',['*Luis Suárez','Paco Gento','Amancio','José Ángel Iribar'],15],
-  ['¿A qué portero le marcó Panenka su famoso penalti en 1976?',['*Sepp Maier','Harald Schumacher','Dino Zoff','Jan Jongbloed'],15],
-  ['¿Qué selección perdió la final conocida como el «Milagro de Berna»?',['*Hungría','Austria','Suiza','Brasil'],15],
-  ['¿Quién marcó cuatro goles en la final de la Copa de Europa de 1960, el 7-3 del Madrid?',['*Puskás','Di Stéfano','Gento','Luis del Sol'],20],
-  ['¿Quién marcó tres goles en la final del Mundial de 1966?',['*Geoff Hurst','Bobby Charlton','Martin Peters','Helmut Haller'],15],
-  ['¿Qué dos selecciones jugaron la violenta «Batalla de Santiago» en 1962?',['*Chile e Italia','Chile y Brasil','Argentina e Inglaterra','Uruguay y URSS'],20],
-  ['¿Quién marcó el gol de la victoria en la final del Mundial de 1974?',['*Gerd Müller','Paul Breitner','Franz Beckenbauer','Johan Neeskens'],15],
-  ['¿Quién fue el máximo goleador del Mundial de 1986?',['*Gary Lineker','Diego Maradona','Emilio Butragueño','Careca'],15],
-  ['¿Qué entrenador ganó dos Copas de Europa seguidas con el Nottingham Forest?',['*Brian Clough','Bob Paisley','Bill Shankly','Ron Saunders'],15],
-  ['¿Qué equipo inglés ganó la Copa de Europa de 1982?',['*Aston Villa','Liverpool','Nottingham Forest','Everton'],15],
-  ['¿Quién igualó en 1990 el récord de Zarra de 38 goles en una Liga?',['*Hugo Sánchez','Baltazar','Emilio Butragueño','Quini'],15],
-  ['¿Qué equipo ganó la Copa de Europa de 1991?',['*Estrella Roja','Olympique de Marsella','Milan','Sampdoria'],15],
-  ['¿A qué selección sustituyó Dinamarca en la Eurocopa de 1992, que acabó ganando?',['*Yugoslavia','Unión Soviética','Italia','Checoslovaquia'],15],
-  ['¿A qué equipo ganó el Barcelona en Wembley en 1992?',['*Sampdoria','Benfica','Estrella Roja','Juventus'],15],
-  ['¿Quién marcó cinco goles en un partido del Mundial de 1994?',['*Oleg Salenko','Hristo Stoichkov','Romário','Gabriel Batistuta'],15],
-  ['¿Quién fue el máximo goleador del Mundial de 1998?',['*Davor Šuker','Gabriel Batistuta','Christian Vieri','Ronaldo'],15],
-  ['¿Quién marcó el gol de oro en la final de la Eurocopa 2000?',['*David Trezeguet','Sylvain Wiltord','Thierry Henry','Zinedine Zidane'],15],
-  ['¿Qué selección eliminó a España en los penaltis del Mundial de 2002?',['*Corea del Sur','Italia','Paraguay','Irlanda'],10],
-  ['¿Qué portero paró cuatro penaltis al Barcelona en la final de 1986?',['*Duckadam','Dasáyev','Pfaff','Preud’homme'],15,2],
-  ['¿Quién marcó el gol número 12 del España-Malta de 1983?',['*Juan Señor','Santillana','Hipólito Rincón','Antonio Maceda'],15,2],
-  ['¿Cómo se llamaba el perro que encontró la Copa del Mundo robada en 1966?',['*Pickles','Willie','Rex','Lucky'],15,2]]),
- mk('cultura','Cultura general, modo difícil',[
-  ['¿En qué año cayó Constantinopla en manos otomanas?',['*1453','1204','1492','1571'],15],
-  ['¿Qué elemento químico tiene el símbolo W?',['*Wolframio','Vanadio','Circonio','Estroncio'],15],
-  ['¿Cuál de estas lenguas NO es indoeuropea?',['*Finés','Persa','Albanés','Lituano'],20],
-  ['El Sáhara es el desierto más grande del planeta.',['Verdadero','*Falso'],10],
-  ['¿Cuál de estos mamíferos pone huevos?',['*Equidna','Pangolín','Armadillo','Topo'],15],
-  ['¿Quién compuso «La consagración de la primavera»?',['*Ígor Stravinski','Claude Debussy','Maurice Ravel','Serguéi Prokófiev'],15],
-  ['¿Cuál es la capital de Burkina Faso?',['*Uagadugú','Bamako','Niamey','Yamena'],15],
-  ['¿Qué presidente del Gobierno español fue asesinado en 1912?',['*José Canalejas','Eduardo Dato','Cánovas del Castillo','Juan Prim'],20],
-  ['¿Qué país tiene más husos horarios si contamos sus territorios de ultramar?',['*Francia','Rusia','Estados Unidos','Reino Unido'],20],
-  ['¿Quién dirigió «Rashomon»?',['*Akira Kurosawa','Yasujirō Ozu','Kenji Mizoguchi','Takeshi Kitano'],15],
-  ['¿Cuál es el tercer gas más abundante del aire seco?',['*Argón','Dióxido de carbono','Helio','Hidrógeno'],20],
-  ['¿Cuál de estos países NO tiene salida al mar?',['*Eslovaquia','Eslovenia','Croacia','Albania'],15],
-  ['¿Quién escribió «El maestro y Margarita»?',['*Mijaíl Bulgákov','Antón Chéjov','Borís Pasternak','Iván Turguénev'],15],
-  ['¿Qué paz puso fin a la guerra de los Treinta Años en 1648?',['*Westfalia','Utrecht','Augsburgo','Versalles'],15],
-  ['¿Cuántas caras tiene un icosaedro?',['*20','12','8','24'],15],
-  ['¿Qué emperador romano conquistó la Dacia?',['*Trajano','Adriano','Nerón','Marco Aurelio'],15],
-  ['¿Quién esculpió «El éxtasis de santa Teresa»?',['*Bernini','Canova','Donatello','Miguel Ángel'],15],
-  ['En Venus, un día (una vuelta sobre sí mismo) dura más que un año.',['*Verdadero','Falso'],15],
-  ['¿Qué estrecho separa las dos islas principales de Nueva Zelanda?',['*Cook','Bass','Torres','Tasmania'],15],
-  ['¿Qué rey de España abdicó en 1873?',['*Amadeo I','Alfonso XII','Fernando VII','Carlos IV'],15],
-  ['¿Quién escribió «Pedro Páramo»?',['*Juan Rulfo','Carlos Fuentes','Octavio Paz','Julio Cortázar'],15],
-  ['¿Qué mide la escala de Mohs?',['*La dureza de los minerales','La intensidad del viento','El picante de los chiles','La acidez de un líquido'],15],
-  ['¿Qué glándula produce la melatonina?',['*Pineal','Tiroides','Páncreas','Suprarrenal'],15],
-  ['¿Qué ciudad acogió los Juegos Olímpicos de 1968?',['*Ciudad de México','Tokio','Múnich','Roma'],15],
-  ['¿Cuántos corazones tiene un pulpo?',['*3','1','2','8'],10],
-  ['¿Cuál es la moneda de Hungría?',['*Forinto','Zloty','Leu','Corona'],15],
-  ['¿Qué filósofo escribió «Crítica de la razón pura»?',['*Kant','Hegel','Nietzsche','Descartes'],10],
-  ['¿Cuánto tarda, más o menos, la luz del Sol en llegar a la Tierra?',['*8 minutos','8 segundos','1 hora','1 día'],15,2],
-  ['¿Cuál es el lago más profundo del mundo?',['*Baikal','Tanganica','Superior','Titicaca'],10,2],
-  ['¿Cuál es la capital de Kazajistán?',['*Astaná','Almatý','Taskent','Biskek'],15,2]]),
-mk('cultura2','Cultura general, modo difícil 2',[
-  ['¿En qué batalla derrotó Alejandro Magno de forma decisiva a Darío III en el 331 a. C.?',['*Gaugamela','Issos','Gránico','Queronea'],20],
-  ['¿Qué elemento químico tiene el símbolo Sb?',['*Antimonio','Estaño','Selenio','Escandio'],15],
-  ['¿Cuál es la capital de Bután?',['*Timbu','Katmandú','Daca','Naipyidó'],15],
-  ['En botánica, el plátano es una baya.',['*Verdadero','Falso'],10],
-  ['¿Quién escribió «La montaña mágica»?',['*Thomas Mann','Hermann Hesse','Franz Kafka','Robert Musil'],15],
-  ['¿En qué parte del cuerpo está el hueso hioides?',['*En el cuello','En el pie','En la muñeca','En el oído'],15],
-  ['¿Qué luna del sistema solar tiene una atmósfera densa?',['*Titán','Europa','Ganímedes','Calisto'],15],
-  ['¿Quién compuso la ópera «Turandot»?',['*Puccini','Verdi','Rossini','Bellini'],15],
-  ['¿Cuántos años duró la guerra de los Cien Años?',['*116','100','87','131'],15],
-  ['¿Quién dirigió «Fresas salvajes»?',['*Ingmar Bergman','Carl T. Dreyer','Andréi Tarkovski','Federico Fellini'],15],
-  ['¿Cuál es el idioma oficial de Surinam?',['*Neerlandés','Inglés','Francés','Portugués'],15],
-  ['¿Qué río pasa por Bagdad?',['*Tigris','Éufrates','Jordán','Orontes'],15],
-  ['¿Cuál es la unidad de inductancia eléctrica?',['*Henrio','Faradio','Weber','Siemens'],15],
-  ['Una isla de Rusia y otra de Estados Unidos están a menos de 5 km de distancia.',['*Verdadero','Falso'],15],
-  ['¿Quién escribió «Leviatán», publicado en 1651?',['*Thomas Hobbes','John Locke','David Hume','Jean-Jacques Rousseau'],15],
-  ['¿Quién fue el primer presidente de la Primera República española?',['*Estanislao Figueras','Pi y Margall','Nicolás Salmerón','Emilio Castelar'],20],
-  ['¿Cuál fue la última dinastía imperial de China?',['*Qing','Ming','Han','Tang'],15],
-  ['¿La falta de qué vitamina causa el beriberi?',['*B1','A','C','D'],15],
-  ['¿Quién proyectó la cúpula de la catedral de Florencia?',['*Brunelleschi','Bramante','Alberti','Ghiberti'],15],
-  ['¿Cuál es el país más pequeño de África continental?',['*Gambia','Togo','Yibuti','Guinea-Bisáu'],15],
-  ['¿Cuál de estos números es primo?',['*97','91','87','51'],20],
-  ['¿Qué escritor español ganó el Nobel de Literatura en 1989?',['*Camilo José Cela','Vicente Aleixandre','Miguel Delibes','Juan Ramón Jiménez'],15],
-  ['¿Qué gas huele a huevos podridos?',['*Sulfuro de hidrógeno','Amoníaco','Metano','Ozono'],15],
-  ['¿Qué selección ganó el Mundial de fútbol de 1950?',['*Uruguay','Brasil','Italia','Suecia'],15],
-  ['¿Cuál es la moneda de Vietnam?',['*Dong','Baht','Kip','Riel'],15],
-  ['¿En qué capa de la atmósfera está la mayor parte del ozono?',['*Estratosfera','Troposfera','Mesosfera','Termosfera'],15],
-  ['¿Quién pintó «La balsa de la Medusa»?',['*Géricault','Delacroix','Ingres','Jacques-Louis David'],15],
-  ['¿Quién es la diosa griega de la victoria?',['*Niké','Hestia','Temis','Deméter'],10,2],
-  ['¿Quién formuló el principio de incertidumbre?',['*Heisenberg','Schrödinger','Bohr','Dirac'],15,2],
-  ['¿Cuál es la capital de Liechtenstein?',['*Vaduz','Andorra la Vieja','Berna','Liubliana'],15,2]]),
- mk('electricidad','Electricidad básica',[
-  ['¿De qué color es el aislamiento del conductor de protección (tierra)?',['*Verde y amarillo','Azul','Marrón','Gris']],
-  ['Una resistencia de 46 Ω se conecta a 230 V. ¿Qué intensidad circula?',['*5 A','0,2 A','50 A','184 A'],30],
-  ['El interruptor diferencial protege a las personas frente a contactos con corriente.',['*Verdadero','Falso']],
-  ['¿Cuál es la primera de las cinco reglas de oro para trabajar sin tensión?',['*Desconectar','Señalizar la zona','Poner a tierra','Verificar la ausencia de tensión']],
-  ['¿Qué aparato se conecta en serie con el circuito para medir?',['*Amperímetro','Voltímetro','Óhmetro','Telurómetro'],20,2]])];
+const newQ=(k='quiz')=>k==='num'?{id:uid(6),k,t:'',T:25,p:1,img:'',v:null,u:'',o:[]}:k==='txt'?{id:uid(6),k,t:'',T:25,p:1,img:'',w:[],o:[]}:k==='ord'?{id:uid(6),k,t:'',T:30,p:1,img:'',o:Array.from({length:4},()=>({t:''}))}:({id:uid(6),k,t:'',T:20,p:1,img:'',o:k==='vf'?[{t:'Verdadero',ok:true},{t:'Falso',ok:false}]:Array.from({length:4},()=>({t:'',ok:false}))});
+const AB=(id,title,d,L)=>({id,title,d,qs:L.map(([t,a,b],i)=>({id:id+i,k:'quiz',t,T:10,p:i>=L.length-3?2:1,img:'',o:[{t:a,ok:true},{t:b,ok:false}]}))});
+const NOCHE=[
+AB('duelo','A o B: duelo de geografía','Dos opciones y 10 segundos',[
+ ['¿Qué ciudad está más al norte?','Nueva York','Madrid'],
+ ['¿Qué país tiene más habitantes?','España','Canadá'],
+ ['¿Cuál es la capital de Turquía?','Ankara','Estambul'],
+ ['¿Qué isla es más grande?','Borneo','Madagascar'],
+ ['¿Qué río es más largo?','Volga','Danubio'],
+ ['¿Qué ciudad está más al norte?','Roma','Barcelona'],
+ ['¿Qué montaña es más alta?','Kilimanjaro','Elbrús'],
+ ['¿Cuál es la capital de Nueva Zelanda?','Wellington','Auckland'],
+ ['¿Qué ciudad está más al oeste?','Lisboa','Dublín'],
+ ['¿Qué país tiene frontera con más países?','China','Brasil'],
+ ['¿Qué país es más pequeño?','Mónaco','San Marino'],
+ ['¿Qué ciudad está más al sur?','Buenos Aires','Ciudad del Cabo'],
+ ['¿Qué país es más grande?','Argelia','Irán'],
+ ['¿Cuál es la capital de Canadá?','Ottawa','Toronto'],
+ ['¿Qué territorio es más grande?','Groenlandia','México'],
+ ['¿Cuál de estos países está en África?','Malaui','Maldivas'],
+ ['¿Qué país tiene más habitantes?','Nigeria','Rusia'],
+ ['¿Qué capital está más al este?','Helsinki','Atenas'],
+ ['¿Qué lago es más grande?','Lago Superior','Lago Victoria'],
+ ['¿Cuál es la capital de Suiza?','Berna','Zúrich'],
+ ['¿Qué ciudad está a más altitud?','La Paz','Quito'],
+ ['¿Qué país es más grande?','España','Suecia'],
+ ['¿Qué desierto es más grande?','Gobi','Atacama'],
+ ['¿Cuál es la capital de Brasil?','Brasilia','Río de Janeiro'],
+ ['¿Qué ciudad está más al norte?','Edimburgo','Moscú']]),
+{id:'riesgo',title:'Verdadero o falso, con riesgo',d:'Si fallas pierdes 500 puntos. Si dudas, pasa',qs:[
+ ['Estambul está repartida entre dos continentes.',1],['Islandia pertenece a la Unión Europea.',0],['África es el continente con más países.',1],['La ciudad de Washington está en el estado de Washington.',0],['El Everest está en la frontera entre Nepal y China.',1],
+ ['En Egipto hay más pirámides que en Sudán.',0],['El canal de Panamá es más largo que el de Suez.',0],['El Amazonas desemboca en el océano Atlántico.',1],['Tokio ha sido siempre la capital de Japón.',0],['Marie Curie ganó dos premios Nobel.',1],
+ ['Cleopatra vivió más cerca de la llegada a la Luna que de la construcción de la Gran Pirámide.',1],['Portugal tiene frontera con dos países.',0],['De costa a costa, Australia es más ancha que la Luna.',1],['La primera parte del «Quijote» se publicó en el siglo XVI.',0],['En lo alto de una montaña, el agua hierve a menos de 100 °C.',1],
+ ['El corazón humano tiene tres cavidades.',0],['Rusia tiene frontera con Noruega.',1],['Chile y Brasil comparten frontera.',0],['Melilla está en el continente africano.',1],['La Torre Eiffel se construyó para una Exposición Universal.',1],
+ ['Bratislava es la capital de Eslovenia.',0],['El mar Muerto es, en realidad, un lago.',1],['Albania tiene costa en el mar Negro.',0],['Holanda es solo una parte de los Países Bajos.',1],['El Vaticano es más grande que Mónaco.',0]
+].map(([t,v],i)=>({id:'riesgo'+i,k:'vf',t,T:12,p:3,img:'',o:[{t:'Verdadero',ok:!!v},{t:'Falso',ok:!v}]}))},
+{id:'cuanto',title:'¿Cuánto? Gana el que más se acerca',d:'Escribes un número en el móvil',qs:[
+ ['¿Cuántos metros mide la Torre Eiffel, antena incluida?',330,'m',150],['¿En qué año se hundió el Titanic?',1912,'',40],['¿Cuántos países forman la Unión Europea?',27,'países',10],['¿Cuántos kilómetros hay de Madrid a París en línea recta?',1050,'km',600],['¿Cuántos metros mide el Everest?',8849,'m',2500],
+ ['¿En qué año empezó la Revolución francesa?',1789,'',60],['¿Cuántos países africanos hay en la ONU?',54,'países',20],['¿Cuántos kilómetros mide el Nilo?',6650,'km',2500],['¿En qué año se inauguró el canal de Suez?',1869,'',60],['¿Cuántos elementos tiene la tabla periódica?',118,'elementos',40],
+ ['¿A cuántos kilómetros está la Luna, de media?',384400,'km',150000],['¿Cuántos metros mide el Teide?',3715,'m',1000],['¿En qué año cayó el Imperio romano de Occidente?',476,'',150],['¿Cuántas provincias tiene España?',50,'provincias',10],['¿Cuántos kilómetros cuadrados tiene España?',506000,'km²',200000],
+ ['¿Con cuántos países tiene frontera Alemania?',9,'países',4],['¿En qué año declaró Estados Unidos su independencia?',1776,'',60],['¿Cuántos kilómetros de diámetro tiene la Tierra?',12756,'km',5000],['¿En qué año nació Mozart?',1756,'',60],['¿Cuántos kilómetros mide la Gran Muralla china, según la medición oficial de 2012?',21196,'km',10000]
+].map(([t,v,u,tol],i,A)=>({id:'cuanto'+i,k:'num',t,T:25,p:i>=A.length-2?2:1,img:'',v,u,tol,o:[]}))},
+{id:'ordena',title:'Ordena los cuatro',d:'Los pulsas en orden en el móvil',qs:[
+ ['Países: de más grande a más pequeño','Rusia | 17,1 millones km²','Canadá | 10 millones km²','Brasil | 8,5 millones km²','India | 3,3 millones km²'],
+ ['Capitales: de norte a sur','Oslo | 59,9° N','Berlín | 52,5° N','Roma | 41,9° N','Atenas | 38° N'],
+ ['Monumentos: de más antiguo a más reciente','Gran Pirámide | hacia 2600 a. C.','Coliseo | siglo I','Machu Picchu | siglo XV','Torre Eiffel | 1889'],
+ ['Montañas: de más alta a más baja','Everest | 8.849 m','Aconcagua | 6.961 m','Kilimanjaro | 5.895 m','Mont Blanc | 4.806 m'],
+ ['Capitales: de oeste a este','Lisboa | 9° O','Madrid | 4° O','París | 2° E','Roma | 12° E'],
+ ['Ríos: de más largo a más corto','Nilo | 6.650 km','Danubio | 2.850 km','Tajo | 1.007 km','Támesis | 346 km'],
+ ['Países: de más a menos habitantes','India | más de 1.400 millones','Estados Unidos | unos 340 millones','Japón | unos 123 millones','España | unos 49 millones'],
+ ['Planetas: del más cercano al más lejano del Sol','Venus','Marte','Saturno','Neptuno'],
+ ['Inventos: de más antiguo a más reciente','Imprenta de Gutenberg | hacia 1450','Telescopio | 1608','Teléfono | 1876','Internet | siglo XX'],
+ ['Capitales de América: de norte a sur','Ottawa | 45° N','La Habana | 23° N','Lima | 12° S','Santiago de Chile | 33° S'],
+ ['Ciudades: de la más cercana a la más lejana de Madrid','Lisboa | unos 500 km','Londres | unos 1.260 km','Moscú | unos 3.440 km','Tokio | unos 10.800 km'],
+ ['Historia: de más antiguo a más reciente','Toma de Granada | 1492','Revolución francesa | 1789','Guerra Civil española | 1936','Llegada del euro a los bolsillos | 2002'],
+ ['Islas: de más grande a más pequeña','Groenlandia | 2,2 millones km²','Madagascar | 587.000 km²','Cuba | 105.000 km²','Mallorca | 3.640 km²'],
+ ['Ciudades: de más a menos altitud','La Paz | unos 3.600 m','Ciudad de México | unos 2.240 m','Madrid | unos 650 m','Venecia | 1 m'],
+ ['Capitales: de oeste a este','Washington | 77° O','El Cairo | 31° E','Nueva Delhi | 77° E','Tokio | 140° E']
+].map(([t,...o],i,A)=>({id:'ordena'+i,k:'ord',t,T:30,p:i>=A.length-2?2:1,img:'',o:o.map(t=>({t}))}))},
+{id:'capital',title:'Escribe la capital',d:'Sin opciones: la escribes tú. Se perdonan tildes y erratas',qs:[
+ ['¿Cuál es la capital de Noruega?','Oslo'],['¿Cuál es la capital de Hungría?','Budapest'],['¿Cuál es la capital de Corea del Sur?','Seúl','Seoul'],['¿Cuál es la capital de Colombia?','Bogotá','Santa Fe de Bogotá'],['¿Cuál es la capital de Croacia?','Zagreb'],
+ ['¿De qué país es capital Lisboa?','Portugal'],['¿Cuál es la capital de Kenia?','Nairobi'],['¿Cuál es la capital de Vietnam?','Hanói'],['¿Cuál es la capital de Islandia?','Reikiavik','Reykjavik','Reikjavik'],['¿Cuál es la capital de Uruguay?','Montevideo'],
+ ['¿De qué país es capital Ammán?','Jordania'],['¿Cuál es la capital de Bulgaria?','Sofía'],['¿Cuál es la capital de Senegal?','Dakar'],['¿Cuál es la capital de Letonia?','Riga'],['¿Cuál es la capital de Pakistán?','Islamabad'],
+ ['¿De qué país es capital Vilna?','Lituania'],['¿Cuál es la capital de Finlandia?','Helsinki'],['¿De qué país es capital Tiflis?','Georgia'],['¿Cuál es la capital de Nepal?','Katmandú','Kathmandu'],['¿Cuál es la capital de Etiopía?','Adís Abeba','Addis Abeba','Addis Ababa']
+].map(([t,...w],i,A)=>({id:'capital'+i,k:'txt',t,T:20,p:i>=A.length-3?2:1,img:'',w,o:[]}))}];
+
+const EXS=NOCHE;
 const isEx=id=>EXS.find(z=>z.id===id);
-function check(z){if(!z.qs.length)return{i:0,m:'Añade al menos una pregunta'};for(let i=0;i<z.qs.length;i++){const q=z.qs[i],o=q.o.filter(x=>x.t.trim()),n=`Pregunta ${i+1}: `;if(!q.t.trim())return{i,m:n+'falta el enunciado'};if(o.length<2)return{i,m:n+'pon al menos dos respuestas'};if(!o.some(x=>x.ok))return{i,m:n+'marca cuál es la correcta'}}return null}
+const bad1=q=>{const o=(q.o||[]).filter(x=>x.t.trim());return!q.t.trim()?'falta el enunciado':q.k==='num'?(Number.isFinite(q.v)&&q.v!==null?'':'falta el número correcto'):q.k==='txt'?(q.w?.some(x=>norm(x))?'':'falta la respuesta'):q.k==='ord'?(o.length>2?'':'pon al menos tres cosas para ordenar'):o.length<2?'pon al menos dos respuestas':!o.some(x=>x.ok)?'marca cuál es la correcta':''};
+function check(z){if(!z.qs.length)return{i:0,m:'Añade al menos una pregunta'};for(let i=0;i<z.qs.length;i++){const m=bad1(z.qs[i]);if(m)return{i,m:`Pregunta ${i+1}: ${m}`}}return null}
 const tmr={};let savedAt;
 function save(z,now){z.up=Date.now();mem.quizzes.set(z.id,z);const e=$('#sv');if(e)e.textContent='Guardando…';clearTimeout(tmr[z.id]);tmr[z.id]=setTimeout(async()=>{delete tmr[z.id];try{await store.put('quizzes',z.id,z);if($('#sv'))$('#sv').textContent='Guardado'}catch{if($('#sv'))$('#sv').textContent='Sin guardar';toast('No se ha podido guardar. Copia las preguntas como texto para no perderlas.')}},now?0:600)}
 const logo=`<span class="logo">${MINI}Chispazo</span>`;
 async function library(){view='lib';curId=null;if(!be&&!loadErr){app.innerHTML=`<div class="wrap"><div class="top">${logo}</div><p>Cargando tus cuestionarios…</p></div>`;await ready;if(view!=='lib')return}
   const L=[...mem.quizzes.values()].sort((a,b)=>(b.up||0)-(a.up||0)),g=ls.get('game'),H=[...mem.games.values()].sort((a,b)=>b.at-a.at);
-  const row=(z,ex)=>`<div class="card qz" data-id="${esc(z.id)}"><div class="in"><h3>${esc(z.title)||'Sin título'}</h3><p>${ex?'Listo para jugar, ':''}${pl(z.qs.length,'pregunta','preguntas')}, unos ${Math.max(1,Math.round(z.qs.reduce((a,q)=>a+q.T*.7+16,0)/60))} min</p></div><button class="pri" data-do="play">Jugar</button>${ex?'<button data-do="dup">Usar como base</button>':`<button data-do="edit">Editar</button>${icb('cp','Duplicar','data-do="dup"')}${icb('rm','Borrar','data-do="del"')}`}</div>`;
+  const row=(z,ex)=>`<div class="card qz" data-id="${esc(z.id)}"><div class="in"><h3>${esc(z.title)||'Sin título'}</h3><p>${z.d?esc(z.d)+'. ':ex?'Listo para jugar, ':''}${pl(z.qs.length,'pregunta','preguntas')}, unos ${Math.max(1,Math.round(z.qs.reduce((a,q)=>a+q.T*.7+16,0)/60))} min</p></div><button class="pri" data-do="play">Jugar</button>${ex?'<button data-do="dup">Usar como base</button>':`<button data-do="edit">Editar</button>${icb('cp','Duplicar','data-do="dup"')}${icb('rm','Borrar','data-do="del"')}`}</div>`;
   app.innerHTML=`<div class="wrap"><div class="top">${logo}<span class="sp"></span>${IN_CLAUDE?'':'<button class="gh" data-home>Entrar como alumno</button>'}</div>
   ${IN_CLAUDE?'<p class="note"><b>Versión de prueba en Claude.</b> Aquí solo puedes probar: los móviles de los demás no pueden conectarse. Para jugar con gente, abre <a href="https://danielcabellos1.github.io/hexaldea/chispazo/" target="_blank" rel="noopener" style="color:var(--y)">Chispazo en la web</a>.</p>':''}
   ${loadErr?'<p class="note">No he podido leer los cuestionarios guardados. Recarga la página antes de crear nada nuevo.</p>':''}
@@ -559,14 +493,14 @@ const tOK=v=>clamp(Math.round(v)||20,5,600);
 function qCard(q,i,n){return`<div class="card q" data-q="${esc(q.id)}"><div class="hd"><b>${i+1}</b>${icb('up','Subir',`data-c="up" ${i?'':'disabled'}`)}${icb('dn','Bajar',`data-c="dn" ${i<n-1?'':'disabled'}`)}${icb('cp','Duplicar','data-c="cp"')}${icb('rm','Borrar','data-c="rm"')}</div>
   <textarea rows="2" id="t-${esc(q.id)}" maxlength="300" aria-label="Enunciado" placeholder="Escribe la pregunta">${esc(q.t)}</textarea>${q.img&&img(q.img)?`<img class="pic" src="${esc(img(q.img))}" alt="Imagen de la pregunta">`:''}
   <div class="tp"><label for="T-${esc(q.id)}">Tiempo para responder</label><span class="st"><button class="ic" data-c="t-" aria-label="5 segundos menos">−</button><input type="number" inputmode="numeric" min="5" max="600" data-s="T" id="T-${esc(q.id)}" value="${+q.T}"><button class="ic" data-c="t+" aria-label="5 segundos más">+</button><span>segundos</span></span>${n>1?'<button class="gh" data-c="tall">Poner este tiempo a todas</button>':''}</div>
-  <div class="ops">${q.o.map((o,j)=>`<div class="op" style="${tc(j)}">${shp(j)}<input type="text" id="a-${esc(q.id)}-${j}" data-j="${j}" maxlength="120" value="${esc(o.t)}" aria-label="Respuesta ${j+1}" placeholder="${j<2?'Respuesta '+(j+1):'Respuesta '+(j+1)+' (opcional)'}" ${q.k==='vf'?'readonly':''}><input type="checkbox" id="k-${esc(q.id)}-${j}" data-j="${j}" aria-label="Respuesta ${j+1} correcta" title="Marcar como correcta" ${o.ok?'checked':''}></div>`).join('')}</div>
-  <div class="set"><label>Puntos<select data-s="p" id="p-${esc(q.id)}">${[[1,'Normales'],[2,'Dobles'],[0,'Sin puntos']].map(([v,t])=>`<option value="${v}" ${v===q.p?'selected':''}>${t}</option>`).join('')}</select></label>${q.k!=='vf'&&q.o.length<6?'<button data-c="op">Otra respuesta</button>':''}<button data-c="${q.img?'noimg':'img'}">${q.img?'Quitar imagen':'Poner imagen'}</button></div></div>`}
+  ${q.k==='num'?`<div class="tp"><label for="v-${esc(q.id)}">Número correcto</label><input id="v-${esc(q.id)}" data-x="v" inputmode="decimal" style="width:150px" value="${q.v==null?'':esc(String(q.v).replace('.',','))}"><label for="u-${esc(q.id)}">Unidad</label><input id="u-${esc(q.id)}" data-x="u" maxlength="20" style="width:130px" placeholder="km, m…" value="${esc(q.u)}"></div><p style="margin:10px 0">Gana quien más se acerca.</p>`:q.k==='txt'?`<label style="font-weight:700;display:block;margin:12px 0">Respuesta correcta. Si hay varias formas de escribirla, sepáralas con punto y coma.<input id="w-${esc(q.id)}" data-x="w" maxlength="200" placeholder="Nueva York; New York" value="${esc(q.w.join('; '))}"></label>`:`${q.k==='ord'?'<p style="margin-top:12px">Escríbelas ya en el orden correcto; el juego las desordena. Tras una barra | puedes poner un dato que saldrá al resolver: Everest | 8.849 m</p>':''}<div class="ops">${q.o.map((o,j)=>`<div class="op" style="${tc(j)}">${shp(j)}<input type="text" id="a-${esc(q.id)}-${j}" data-j="${j}" maxlength="120" value="${esc(o.t)}" aria-label="Respuesta ${j+1}" placeholder="${j<2?'Respuesta '+(j+1):'Respuesta '+(j+1)+' (opcional)'}" ${q.k==='vf'?'readonly':''}><input type="checkbox" ${q.k==='ord'?'hidden':''} id="k-${esc(q.id)}-${j}" data-j="${j}" aria-label="Respuesta ${j+1} correcta" title="Marcar como correcta" ${o.ok?'checked':''}></div>`).join('')}</div>`}
+  <div class="set"><label>Puntos<select data-s="p" id="p-${esc(q.id)}">${[[1,'Normales'],[2,'Dobles'],[0,'Sin puntos'],...(isC(q)?[[3,'Con riesgo: fallar resta 500']]:[])].map(([v,t])=>`<option value="${v}" ${v===q.p?'selected':''}>${t}</option>`).join('')}</select></label>${(q.k==='quiz'||q.k==='ord')&&q.o.length<6?'<button data-c="op">Otra respuesta</button>':''}<button data-c="${q.img?'noimg':'img'}">${q.img?'Quitar imagen':'Poner imagen'}</button></div></div>`}
 function edit(id,bad,msg){if(isEx(id))return;const z=mem.quizzes.get(id);if(!z)return library();view='edit';curId=id;
-  app.innerHTML=`<div class="wrap ed"><label style="font-weight:700">Título<input id="ttl" maxlength="80" value="${esc(z.title)}" placeholder="Por ejemplo: Repaso del tema 3" style="font:400 24px var(--disp);margin:4px 0 18px"></label><p style="margin-bottom:14px">Marca el círculo de la respuesta correcta. Si marcas varias, cualquiera de ellas vale.</p><div id="qs"></div><div class="row"><button class="pri" data-add="quiz">Añadir pregunta</button><button data-add="vf">Añadir verdadero o falso</button><button data-pp>Pegar preguntas</button><button class="gh" data-tx>Copiar como texto</button></div><input type="file" id="file" accept="image/*" hidden></div><div class="bar"><button class="gh" data-bk>Volver</button><span id="sv" class="sp" aria-live="polite"></span><span id="nq"></span><button class="pri" data-pl>Jugar</button></div>`;
+  app.innerHTML=`<div class="wrap ed"><label style="font-weight:700">Título<input id="ttl" maxlength="80" value="${esc(z.title)}" placeholder="Por ejemplo: Repaso del tema 3" style="font:400 24px var(--disp);margin:4px 0 18px"></label><p style="margin-bottom:14px">Marca el círculo de la respuesta correcta. Si marcas varias, cualquiera de ellas vale.</p><div id="qs"></div><div class="row"><button class="pri" data-add="quiz">Añadir pregunta</button><button data-add="vf">Verdadero o falso</button><button data-add="num">Acertar un número</button><button data-add="ord">Ordenar</button><button data-add="txt">Escribir la respuesta</button><button data-pp>Pegar preguntas</button><button class="gh" data-tx>Copiar como texto</button></div><input type="file" id="file" accept="image/*" hidden></div><div class="bar"><button class="gh" data-bk>Volver</button><span id="sv" class="sp" aria-live="polite"></span><span id="nq"></span><button class="pri" data-pl>Jugar</button></div>`;
   const Q=$('#qs'),draw=()=>{Q.innerHTML=z.qs.map((q,i)=>qCard(q,i,z.qs.length)).join('');$('#nq').textContent=pl(z.qs.length,'pregunta','preguntas')},card=i=>{const e=document.createElement('div');e.innerHTML=qCard(z.qs[i],i,z.qs.length);Q.children[i].replaceWith(e.firstChild)};draw();
   const at=e=>z.qs.findIndex(q=>q.id===e.target.closest('.q')?.dataset.q);
   $('#ttl').oninput=e=>{z.title=e.target.value;save(z)};
-  Q.oninput=e=>{const q=z.qs[at(e)],t=e.target;if(!q)return;t.closest('.q').classList.remove('bad');if(t.tagName==='TEXTAREA')q.t=t.value;else if(t.type==='checkbox'){if(q.k==='vf'){q.o.forEach((o,j)=>o.ok=j===+t.dataset.j);$$('[type=checkbox]',t.closest('.q')).forEach((c,j)=>c.checked=q.o[j].ok)}else q.o[+t.dataset.j].ok=t.checked}else if(t.dataset.s==='T'){if(+t.value>=5&&+t.value<=600)q.T=Math.round(+t.value)}else if(t.dataset.s)q[t.dataset.s]=+t.value;else q.o[+t.dataset.j].t=t.value;save(z)};
+  Q.oninput=e=>{const q=z.qs[at(e)],t=e.target;if(!q)return;t.closest('.q').classList.remove('bad');if(t.tagName==='TEXTAREA')q.t=t.value;else if(t.dataset.x){const x=t.dataset.x;if(x==='v'){q.v=toNum(t.value);delete q.tol}else if(x==='w')q.w=t.value.split(';').map(y=>y.trim()).filter(Boolean);else q.u=t.value.trim()}else if(t.type==='checkbox'){if(q.k==='vf'){q.o.forEach((o,j)=>o.ok=j===+t.dataset.j);$$('[type=checkbox]',t.closest('.q')).forEach((c,j)=>c.checked=q.o[j].ok)}else q.o[+t.dataset.j].ok=t.checked}else if(t.dataset.s==='T'){if(+t.value>=5&&+t.value<=600)q.T=Math.round(+t.value)}else if(t.dataset.s)q[t.dataset.s]=+t.value;else q.o[+t.dataset.j].t=t.value;save(z)};
   Q.onchange=e=>{const q=z.qs[at(e)];if(q&&e.target.dataset.s==='T'){q.T=tOK(+e.target.value);e.target.value=q.T;save(z)}};
   let imgQ;Q.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const i=at(e),q=z.qs[i],c=b.dataset.c;
     if(c==='up'||c==='dn'){const j=i+(c==='up'?-1:1);[z.qs[i],z.qs[j]]=[z.qs[j],z.qs[i]];draw();Q.children[j].scrollIntoView({block:'nearest'})}
@@ -580,22 +514,24 @@ function edit(id,bad,msg){if(isEx(id))return;const z=mem.quizzes.get(id);if(!z)r
   $('[data-pp]').onclick=()=>paste(z);$('[data-tx]').onclick=()=>copy(toText(z),'Preguntas copiadas (sin las imágenes)');
   $('[data-bk]').onclick=()=>{if(!z.title&&z.qs.every(q=>!q.t&&!q.img)){clearTimeout(tmr[id]);store.del('quizzes',id).catch(()=>{})}library()};$('[data-pl]').onclick=()=>{save(z,1);openRoom(z)};
   if(msg){toast(msg);const c=Q.children[bad];c?.classList.add('bad');c?.scrollIntoView({block:'center'})}else scrollTo(0,0)}
-const toText=z=>z.qs.map(q=>q.t.replace(/\s*\n\s*/g,' ')+'\n'+q.o.filter(o=>o.t.trim()).map(o=>(o.ok?'* ':'- ')+o.t).join('\n')+`\nTiempo: ${q.T}`+(q.p!==1?`\nPuntos: ${q.p===2?'dobles':'sin puntos'}`:'')).join('\n\n');
+const toText=z=>z.qs.map(q=>q.t.replace(/\s*\n\s*/g,' ')+'\n'+(q.k==='num'?`= ${q.v==null?'':String(q.v).replace('.',',')} ${q.u||''}`.trim():q.k==='txt'?'> '+q.w.join('; '):q.o.filter(o=>o.t.trim()).map(o=>(q.k==='ord'?'~ ':o.ok?'* ':'- ')+o.t).join('\n'))+`\nTiempo: ${q.T}`+(q.p!==1?`\nPuntos: ${q.p===2?'dobles':q.p===3?'con riesgo':'sin puntos'}`:'')).join('\n\n');
 function parse(txt){const qs=[];let q=null;const isO=/^(?:\*|[-–•]|\[[ xX]?\]|\(?[a-fA-F]\s*[).])\s*(?=\S)/;
   for(const raw of txt.split(/\r?\n/)){let l=raw.replace(/\*\*/g,'').trim();if(!l)continue;let m;
-    if(q&&(m=l.match(/^tiempo\s*:\s*(\d+)/i))){q.T=tOK(+m[1]);continue}if(q&&(m=l.match(/^puntos\s*:\s*(.+)/i))){q.p=/dobl|2/i.test(m[1])?2:/sin|^0/i.test(m[1])?0:1;continue}
+    if(q&&(m=l.match(/^tiempo\s*:\s*(\d+)/i))){q.T=tOK(+m[1]);continue}if(q&&(m=l.match(/^puntos\s*:\s*(.+)/i))){q.p=/riesg/i.test(m[1])?3:/dobl|2/i.test(m[1])?2:/sin|^0/i.test(m[1])?0:1;continue}
+    if(q&&!q.o.length&&(m=l.match(/^=\s*(-?[\d.,]+)\s*(.*)$/))){q.k='num';q.v=toNum(m[1]);q.u=m[2].slice(0,20);continue}if(q&&!q.o.length&&(m=l.match(/^>\s*(.+)/))){q.k='txt';q.w=m[1].split(';').map(x=>x.trim()).filter(Boolean);continue}if(q&&(m=l.match(/^~\s*(.+)/))){q.k='ord';if(q.o.length<6)q.o.push({t:m[1].slice(0,120)});continue}
     if(isO.test(l)&&q){let ok=/^\*(?!\*)|^\[[xX]\]/.test(l);l=l.replace(isO,'');if(isO.test(l)){if(/^\*(?!\*)/.test(l))ok=true;l=l.replace(isO,'')}if(/\s*(\*|\((correcta|correcto|verdadera)\)|✓|✔|✅)\s*$/i.test(l)){ok=true;l=l.replace(/\s*(\*|\((correcta|correcto|verdadera)\)|✓|✔|✅)\s*$/i,'')}if(q.o.length<6)q.o.push({t:l.replace(/\*\*/g,'').slice(0,120),ok})}
-    else{l=l.replace(/^#+\s*/,'').replace(/\*\*/g,'').replace(/^(?:pregunta\s*)?\d+\s*[.):-]+\s*/i,'');if(q&&!q.o.length)q.t+=' '+l;else{q={id:uid(6),k:'quiz',t:l,T:20,p:1,img:'',o:[]};qs.push(q)}q.t=q.t.slice(0,300)}}
+    else{l=l.replace(/^#+\s*/,'').replace(/\*\*/g,'').replace(/^(?:pregunta\s*)?\d+\s*[.):-]+\s*/i,'');if(q&&q.k==='quiz'&&!q.o.length)q.t+=' '+l;else{q={id:uid(6),k:'quiz',t:l,T:20,p:1,img:'',o:[]};qs.push(q)}q.t=q.t.slice(0,300)}}
   for(const q of qs)if(q.o.length===2&&/^verdadero$/i.test(q.o[0].t)&&/^falso$/i.test(q.o[1].t))q.k='vf';return qs}
 const FM='¿Qué mide un amperímetro?\n* La intensidad\n- La tensión\n- La resistencia\n- La potencia\nTiempo: 20\n\nEl neutro es de color azul\n* Verdadero\n- Falso';
+const FM2='¿Cuánto mide la Torre Eiffel?\n= 330 m\n\nOrdena de mayor a menor\n~ Rusia\n~ Brasil\n~ India\n\n¿Capital de Cuba?\n> La Habana; Habana\n\nEl Sol es un planeta\n- Verdadero\n* Falso\nPuntos: con riesgo';
 const ASK='Hazme 20 preguntas tipo test sobre [TEMA] para [CURSO]. Devuélvelas solo como texto, sin numerar ni explicar nada, con este formato exacto. Una línea con la pregunta; debajo, de 2 a 4 respuestas, una por línea: la correcta empieza por "* " y las demás por "- ". Luego una línea "Tiempo: 20" con los segundos. Deja una línea en blanco entre preguntas. Las respuestas, de menos de 60 caracteres. Ejemplo:\n\n'+FM;
 const split=t=>{const L=[];let c=null;for(const l of t.split(/\r?\n/)){const m=l.match(/^#\s+(.+)/);if(m){c={title:m[1].trim().slice(0,80),x:''};L.push(c)}else if(c)c.x+=l+'\n';else if(l.trim())return null}return L.map(c=>({title:c.title,qs:parse(c.x)})).filter(c=>c.qs.length)};
-function paste(z,txt=''){view='paste';app.innerHTML=`<div class="wrap"><div class="top">${logo}</div><h1 style="font-size:34px;margin-bottom:14px">Pegar preguntas</h1><div class="two"><div><textarea id="ptx" rows="15" aria-label="Preguntas en texto" placeholder="Pega aquí todas las preguntas que quieras">${esc(txt)}</textarea><p id="inf" aria-live="polite" style="font-weight:700;margin:10px 0"></p><div class="row"><button class="pri" id="pgo" disabled>Añadir</button>${z?'':'<button id="pfi">Cargar archivo</button><input type="file" id="pfile" accept=".txt,text/plain" hidden>'}<button id="pno">Cancelar</button></div></div><div class="card" style="align-self:start;display:grid;gap:12px"><h3>Formato</h3><p>La correcta lleva asterisco. Deja una línea en blanco entre preguntas.${z?'':' Para crear varios cuestionarios a la vez, pon antes de cada uno una línea con # y su título.'}</p><pre>${esc(FM)}</pre><p>¿Quieres que las escriba Claude? Copia estas instrucciones, cambia el tema y pega aquí lo que te devuelva.</p><button id="pask">Copiar instrucciones para Claude</button></div></div></div>`;
-  let qs=[],many=null;const f=()=>{many=z?null:split($('#ptx').value);if(!many?.length)many=null;if(many){qs=many.flatMap(c=>c.qs);const b=qs.filter(q=>q.o.length<2||!q.o.some(o=>o.ok)).length;$('#inf').textContent=`${pl(many.length,'cuestionario','cuestionarios')}: ${many.map(c=>`${c.title} (${c.qs.length})`).join(', ')}.${b?` Ojo: a ${pl(b,'pregunta','preguntas')} le falta la correcta o alguna respuesta.`:''}`;$('#pgo').disabled=false;$('#pgo').textContent=many.length>1?`Añadir los ${many.length}`:'Añadir';return}
-    qs=parse($('#ptx').value);const b=qs.map((q,i)=>q.o.length<2||!q.o.some(o=>o.ok)?i+1:0).filter(Boolean);$('#inf').textContent=qs.length?pl(qs.length,'pregunta encontrada','preguntas encontradas')+(b.length?`. Revisa ${b.length===1?'la':'las'} ${b.slice(0,8).join(', ')}: ${b.length===1?'le':'les'} falta la correcta o alguna respuesta.`:'.'):'';$('#pgo').disabled=!qs.length;$('#pgo').textContent=qs.length?'Añadir '+qs.length:'Añadir'};$('#ptx').oninput=f;f();
+function paste(z,txt=''){view='paste';app.innerHTML=`<div class="wrap"><div class="top">${logo}</div><h1 style="font-size:34px;margin-bottom:14px">Pegar preguntas</h1><div class="two"><div><textarea id="ptx" rows="15" aria-label="Preguntas en texto" placeholder="Pega aquí todas las preguntas que quieras">${esc(txt)}</textarea><p id="inf" aria-live="polite" style="font-weight:700;margin:10px 0"></p><div class="row"><button class="pri" id="pgo" disabled>Añadir</button>${z?'':'<button id="pfi">Cargar archivo</button><input type="file" id="pfile" accept=".txt,text/plain" hidden>'}<button id="pno">Cancelar</button></div></div><div class="card" style="align-self:start;display:grid;gap:12px"><h3>Formato</h3><p>La correcta lleva asterisco. Deja una línea en blanco entre preguntas.${z?'':' Para crear varios cuestionarios a la vez, pon antes de cada uno una línea con # y su título.'}</p><pre>${esc(FM)}</pre><p>Otros tipos: acertar un número, ordenar, escribir la respuesta y con riesgo.</p><pre>${esc(FM2)}</pre><p>¿Quieres que las escriba Claude? Copia estas instrucciones, cambia el tema y pega aquí lo que te devuelva.</p><button id="pask">Copiar instrucciones para Claude</button></div></div></div>`;
+  let qs=[],many=null;const f=()=>{many=z?null:split($('#ptx').value);if(!many?.length)many=null;if(many){qs=many.flatMap(c=>c.qs);const b=qs.filter(bad1).length;$('#inf').textContent=`${pl(many.length,'cuestionario','cuestionarios')}: ${many.map(c=>`${c.title} (${c.qs.length})`).join(', ')}.${b?` Ojo: a ${pl(b,'pregunta','preguntas')} le falta la correcta o alguna respuesta.`:''}`;$('#pgo').disabled=false;$('#pgo').textContent=many.length>1?`Añadir los ${many.length}`:'Añadir';return}
+    qs=parse($('#ptx').value);const b=qs.map((q,i)=>bad1(q)?i+1:0).filter(Boolean);$('#inf').textContent=qs.length?pl(qs.length,'pregunta encontrada','preguntas encontradas')+(b.length?`. Revisa ${b.length===1?'la':'las'} ${b.slice(0,8).join(', ')}: ${b.length===1?'le':'les'} falta la correcta o alguna respuesta.`:'.'):'';$('#pgo').disabled=!qs.length;$('#pgo').textContent=qs.length?'Añadir '+qs.length:'Añadir'};$('#ptx').oninput=f;f();
   const fi=$('#pfile');if(fi){$('#pfi').onclick=()=>fi.click();fi.onchange=async()=>{const x=fi.files[0];fi.value='';if(!x)return;try{$('#ptx').value=await x.text();f()}catch{toast('No he podido leer ese archivo')}}}
   $('#pno').onclick=()=>z?edit(z.id):library();$('#pask').onclick=()=>copy(ASK,'Copiado. Pégaselo a Claude');
-  $('#pgo').onclick=()=>{for(const q of qs)while(q.o.length<2)q.o.push({t:'',ok:false});if(many){many.forEach((c,i)=>{const n={id:uid(),title:c.title,qs:c.qs};save(n,1);n.up-=i*1000});library();toast(many.length>1?`Añadidos ${many.length} cuestionarios`:'Cuestionario añadido');return}if(z)z.qs=z.qs.filter(q=>q.t.trim()||q.o.some(o=>o.t.trim()&&q.k!=='vf')||q.img);else z={id:uid(),title:'',qs:[]};z.qs.push(...qs);save(z,1);edit(z.id)};if(!z)curId=null;$('#ptx').focus()}
+  $('#pgo').onclick=()=>{for(const q of qs)while(isC(q)&&q.o.length<2)q.o.push({t:'',ok:false});if(many){many.forEach((c,i)=>{const n={id:uid(),title:c.title,qs:c.qs};save(n,1);n.up-=i*1000});library();toast(many.length>1?`Añadidos ${many.length} cuestionarios`:'Cuestionario añadido');return}if(z)z.qs=z.qs.filter(q=>q.t.trim()||q.o.some(o=>o.t.trim()&&q.k!=='vf')||q.img);else z={id:uid(),title:'',qs:[]};z.qs.push(...qs);save(z,1);edit(z.id)};if(!z)curId=null;$('#ptx').focus()}
 
 /* ---------- versión nueva: se carga sola al abrir ---------- */
 async function fresh(){if(IN_CLAUDE||!/^http/.test(location.protocol))return;try{const u=location.pathname+'?v=',t=await(await fetch(u+Date.now(),{cache:'no-store'})).text(),v=t.match(/const VER='([\w-]+)'/)?.[1];if(v&&v!==VER&&!location.search.includes(v)&&(view==='home'||view==='lib')&&!G)location.replace(u+v+location.hash)}catch{}}
