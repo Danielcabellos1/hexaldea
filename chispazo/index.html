@@ -132,7 +132,7 @@ const uid=(n=10)=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefg
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const nf=n=>Math.round(n).toLocaleString('es-ES',{useGrouping:'always'}),pl=(n,a,b)=>n+' '+(n===1?a:b);
 const ls={get(k){try{return JSON.parse(localStorage.getItem('chz.'+k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('chz.'+k):localStorage.setItem('chz.'+k,JSON.stringify(v))}catch{}}};
-const VER='2026-12-19a';
+const VER='2026-12-19b';
 const IN_CLAUDE=!!window.claude||/claude/.test(location.hostname);
 const TL=['#d42a36','#1f5fe0','#0b7d43','#8a2fc9','#a84a00','#00707a'].map(c=>[c,'#fff']);
 const LT='ABCDEF',tc=i=>`background:${TL[i][0]};color:${TL[i][1]}`,shp=i=>`<b class="lt">${LT[i]}</b>`;
@@ -630,7 +630,39 @@ const MILLON={id:'millon',mil:true,title:'Que no caiga el millón',d:'Reparte 1.
  [3, "Astronomía", "¿Qué planeta es más caliente?", "Venus", "Mercurio"],
  [3, "Monumentos", "¿Qué se empezó a construir antes?", "Notre Dame de París", "La torre de Pisa"]
 ].map(([lv,c,t,...o],i)=>({id:'mil'+i,k:'quiz',lv,c,t,T:lv===1?50:45,p:1,img:'',o:o.map((t,j)=>({t,ok:!j}))}))};
-const EXS=[MILLON,FORENSE,...NOCHE];
+const RIESGO2={id:'riesgo2',title:'Verdadero o falso con riesgo: cultura general',d:'Si fallas pierdes 500 puntos. Si dudas, pasa',qs:[
+ ["Los camellos guardan agua en las jorobas.", 0],
+ ["La letra ñ solo existe en el español.", 0],
+ ["El rugby fue deporte olímpico antes de 1930.", 1],
+ ["Cervantes y Shakespeare murieron exactamente el mismo día.", 0],
+ ["Las jirafas tienen en el cuello las mismas vértebras que los humanos.", 1],
+ ["Walt Disney fue congelado al morir.", 0],
+ ["En el Polo Norte hay pingüinos en libertad.", 0],
+ ["El sonido viaja más rápido por el agua que por el aire.", 1],
+ ["Solo usamos el 10 % del cerebro.", 0],
+ ["La Sagrada Familia se empezó a construir en el siglo XIX.", 1],
+ ["Los Juegos Olímpicos de la Antigüedad se celebraban en Atenas.", 0],
+ ["Salvador Dalí diseñó el logotipo de Chupa Chups.", 1],
+ ["Un adulto tiene más huesos que un recién nacido.", 0],
+ ["Los tomates llegaron a Europa desde América.", 1],
+ ["Napoleón era mucho más bajo que la media de su época.", 0],
+ ["Beethoven estaba casi sordo cuando compuso la Novena sinfonía.", 1],
+ ["«Imagine» es una canción de los Beatles.", 0],
+ ["Suiza no entró en la ONU hasta el siglo XXI.", 1],
+ ["La primera ganadora del Óscar a la mejor película era muda.", 1],
+ ["Los vikingos llevaban cascos con cuernos en la batalla.", 0],
+ ["Einstein ganó el Nobel por la teoría de la relatividad.", 0],
+ ["Saturno es menos denso que el agua.", 1],
+ ["Los pulpos tienen la sangre azul.", 1],
+ ["La pizza hawaiana se inventó en Hawái.", 0],
+ ["La «Mona Lisa» está pintada sobre madera.", 1],
+ ["En Australia hay más canguros que personas.", 1],
+ ["«Titanic» ganó 11 premios Óscar.", 1],
+ ["El ajedrez nació en Rusia.", 0],
+ ["La Gran Muralla china se ve a simple vista desde la Luna.", 0],
+ ["El animal nacional de Escocia es el unicornio.", 1]
+].map(([t,v],i)=>({id:'r2'+i,k:'vf',t,T:15,p:3,img:'',o:[{t:'Verdadero',ok:!!v},{t:'Falso',ok:!v}]}))};
+const EXS=[RIESGO2,MILLON,FORENSE,...NOCHE];
 const isEx=id=>EXS.find(z=>z.id===id);
 const bad1=q=>{const o=(q.o||[]).filter(x=>x.t.trim());return!q.t.trim()?'falta el enunciado':q.k==='num'?(Number.isFinite(q.v)&&q.v!==null?'':'falta el número correcto'):q.k==='txt'?(q.w?.some(x=>norm(x))?'':'falta la respuesta'):q.k==='ord'?(o.length>2?'':'pon al menos tres cosas para ordenar'):o.length<2?'pon al menos dos respuestas':!o.some(x=>x.ok)?'marca cuál es la correcta':''};
 function check(z){if(!z.qs.length)return{i:0,m:'Añade al menos una pregunta'};for(let i=0;i<z.qs.length;i++){const m=bad1(z.qs[i]);if(m)return{i,m:`Pregunta ${i+1}: ${m}`}}return null}
